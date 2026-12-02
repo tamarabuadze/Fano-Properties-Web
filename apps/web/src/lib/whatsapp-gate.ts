@@ -24,9 +24,9 @@ const GATE_JS = String.raw`(function(){
 if(window.__fanoWaGate)return;window.__fanoWaGate=1;
 var DONE="fano-wa-lead",WA=/^https:\/\/(wa\.me|api\.whatsapp\.com|(www\.)?whatsapp\.com)\//i;
 var T={
- en:{t:"Before we open WhatsApp",s:"Leave your name and mobile so an advisor can follow up, even if the chat drops.",n:"Your name",p:"Mobile number",next:"Continue",go:"Continue to WhatsApp",en:"Please enter your name.",ep:"Please enter a valid mobile number.",x:"Close",
+ en:{t:"Before we open WhatsApp",s:"Leave your name and mobile so an advisor can follow up, even if the chat drops.",n:"Your name",p:"Mobile number",cc:"Country code",next:"Continue",go:"Continue to WhatsApp",en:"Please enter your name.",ep:"Please enter a valid mobile number.",x:"Close",
   qt:"A few quick questions",qs:"Optional. Tap what fits so your advisor can send the right options.",mine:"My interest: "},
- ar:{t:"قبل فتح واتساب",s:"اترك اسمك ورقم جوالك ليتابع معك أحد مستشارينا، حتى لو انقطعت المحادثة.",n:"الاسم",p:"رقم الجوال",next:"متابعة",go:"المتابعة إلى واتساب",en:"يرجى كتابة اسمك.",ep:"يرجى كتابة رقم جوال صحيح.",x:"إغلاق",
+ ar:{t:"قبل فتح واتساب",s:"اترك اسمك ورقم جوالك ليتابع معك أحد مستشارينا، حتى لو انقطعت المحادثة.",n:"الاسم",p:"رقم الجوال",cc:"رمز الدولة",next:"متابعة",go:"المتابعة إلى واتساب",en:"يرجى كتابة اسمك.",ep:"يرجى كتابة رقم جوال صحيح.",x:"إغلاق",
   qt:"أسئلة سريعة",qs:"اختياري. اختر ما يناسبك ليرسل لك مستشارك الخيارات المناسبة.",mine:"اهتمامي: "}};
 // Each question: the key sent to /api/wa-lead, its label, and its choices as [value sent, English, Arabic]
 var Q=[
@@ -38,6 +38,19 @@ var Q=[
 function store(k,v){try{if(v===undefined)return sessionStorage.getItem(k);sessionStorage.setItem(k,v)}catch(e){}}
 function isAr(){var h=document.documentElement;return (h.lang||"").toLowerCase().indexOf("ar")===0||h.dir==="rtl"}
 function latin(s){return String(s).replace(/[٠-٩]/g,function(d){return String(d.charCodeAt(0)-0x660)}).replace(/[۰-۹]/g,function(d){return String(d.charCodeAt(0)-0x6F0)})}
+// Country codes offered next to the mobile field: [ISO, dial code, English name]. Names show in the
+// page language where the browser knows them. The visitor's country is pre-selected (from the
+// server, else the browser language), UAE otherwise.
+var CC=[["AE","971","United Arab Emirates"],["SA","966","Saudi Arabia"],["QA","974","Qatar"],["KW","965","Kuwait"],["BH","973","Bahrain"],["OM","968","Oman"],["IQ","964","Iraq"],["JO","962","Jordan"],["LB","961","Lebanon"],["SY","963","Syria"],["EG","20","Egypt"],["PS","970","Palestine"],["YE","967","Yemen"],["MA","212","Morocco"],["DZ","213","Algeria"],["TN","216","Tunisia"],["LY","218","Libya"],["SD","249","Sudan"],["TR","90","Türkiye"],["IR","98","Iran"],["PK","92","Pakistan"],["IN","91","India"],["BD","880","Bangladesh"],["LK","94","Sri Lanka"],["NP","977","Nepal"],["AF","93","Afghanistan"],["PH","63","Philippines"],["ID","62","Indonesia"],["MY","60","Malaysia"],["SG","65","Singapore"],["CN","86","China"],["HK","852","Hong Kong"],["JP","81","Japan"],["KR","82","South Korea"],["KZ","7","Kazakhstan"],["UZ","998","Uzbekistan"],["AZ","994","Azerbaijan"],["GE","995","Georgia"],["RU","7","Russia"],["UA","380","Ukraine"],["GB","44","United Kingdom"],["IE","353","Ireland"],["DE","49","Germany"],["FR","33","France"],["IT","39","Italy"],["ES","34","Spain"],["PT","351","Portugal"],["NL","31","Netherlands"],["BE","32","Belgium"],["CH","41","Switzerland"],["AT","43","Austria"],["SE","46","Sweden"],["NO","47","Norway"],["DK","45","Denmark"],["PL","48","Poland"],["GR","30","Greece"],["US","1","United States"],["CA","1","Canada"],["AU","61","Australia"],["NZ","64","New Zealand"],["BR","55","Brazil"],["NG","234","Nigeria"],["KE","254","Kenya"],["ZA","27","South Africa"],["ET","251","Ethiopia"],["GH","233","Ghana"]];
+function flag(iso){return iso.replace(/./g,function(c){return String.fromCodePoint(c.charCodeAt(0)+127397)})}
+function cname(iso,en){try{var n=new Intl.DisplayNames([isAr()?"ar":"en"],{type:"region"}).of(iso);if(n&&n!==iso)return n}catch(e){}return en}
+function ccIndex(iso){for(var i=0;i<CC.length;i++)if(CC[i][0]===iso)return i;return -1}
+function guessCountry(){var r="";try{r=((navigator.language||"").split("-")[1]||"").toUpperCase()}catch(e){}return ccIndex(r)>=0?r:"AE"}
+// Full international number from the typed digits and the chosen country: "+9647814024153"
+function fullPhone(raw,dial){var p=latin(raw).replace(/[^\d+]/g,"");
+ if(p.indexOf("00")===0)p="+"+p.slice(2);
+ if(p.charAt(0)==="+")return "+"+p.slice(1).replace(/\D/g,"");
+ return "+"+dial+p.replace(/^0+/,"")}
 function track(name){var p={page_path:location.pathname};try{if(window.gtag)window.gtag("event",name,p);else if(window.dataLayer)window.dataLayer.push({event:name,page_path:p.page_path})}catch(e){}}
 function attribution(){var a={},q,k,keys=["c","gclid","gbraid","wbraid","utm_source","utm_medium","utm_campaign"];
  try{var s=JSON.parse(store("fano-attribution")||"{}");for(k in s)if(typeof s[k]==="string")a[k]=s[k]}catch(e){}
@@ -82,6 +95,9 @@ function step2(){var L=T[isAr()?"ar":"en"],f=box.querySelector("form");
  questions();f.querySelector("button[type=submit]").textContent=L.go;
  window.addEventListener("pagehide",send);document.addEventListener("visibilitychange",onHide);
  setTimeout(function(){try{f.querySelector("[data-q]").focus({preventScroll:true})}catch(e){}},30)}
+function ccOptions(){var g=guessCountry(),h="";CC.forEach(function(c){h+='<option value="'+c[0]+'"'+(c[0]===g?" selected":"")+'>'+flag(c[0])+' +'+c[1]+' '+esc(cname(c[0],c[2]))+'</option>'});return h}
+var ccTouched=false;
+function preselectCountry(sel){try{fetch("/api/wa-lead",{method:"GET"}).then(function(r){return r.json()}).then(function(j){var iso=j&&j.country;if(!ccTouched&&iso&&ccIndex(iso)>=0&&sel&&sel.value!==iso)sel.value=iso}).catch(function(){})}catch(e){}}
 function show(a){link=a;opened=Date.now();who=null;ans={};sent=0;var L=T[isAr()?"ar":"en"];
  box=document.createElement("div");box.setAttribute("role","dialog");box.setAttribute("aria-modal","true");box.setAttribute("aria-labelledby","fano-wa-t");box.dir=isAr()?"rtl":"ltr";
  box.style.cssText="position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(24,19,15,.55);font-family:inherit;";
@@ -91,7 +107,10 @@ function show(a){link=a;opened=Date.now();who=null;ans={};sent=0;var L=T[isAr()?
  +'<p data-sub style="margin:0 0 16px;font-size:14px;color:#6B5E52">'+L.s+'</p>'
  +'<div data-one>'
  +'<input name="name" autocomplete="name" maxlength="80" placeholder="'+L.n+'" aria-label="'+L.n+'" style="display:block;width:100%;box-sizing:border-box;height:46px;margin:0 0 10px;padding:0 12px;border:1px solid #D9CFC0;border-radius:10px;background:#fff;color:#2B2520;font:inherit;font-size:16px">'
- +'<input name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="30" dir="ltr" placeholder="'+L.p+'" aria-label="'+L.p+'" style="display:block;width:100%;box-sizing:border-box;height:46px;margin:0 0 6px;padding:0 12px;border:1px solid #D9CFC0;border-radius:10px;background:#fff;color:#2B2520;font:inherit;font-size:16px;text-align:'+(isAr()?"right":"left")+'">'
+ +'<div dir="ltr" style="display:flex;gap:6px;margin:0 0 6px">'
+ +'<select name="cc" aria-label="'+L.cc+'" style="flex:0 0 auto;width:118px;height:46px;box-sizing:border-box;padding:0 6px;border:1px solid #D9CFC0;border-radius:10px;background:#fff;color:#2B2520;font:inherit;font-size:15px">'+ccOptions()+'</select>'
+ +'<input name="phone" type="tel" inputmode="tel" autocomplete="tel-national" maxlength="20" dir="ltr" placeholder="'+L.p+'" aria-label="'+L.p+'" style="flex:1 1 auto;min-width:0;height:46px;box-sizing:border-box;padding:0 12px;border:1px solid #D9CFC0;border-radius:10px;background:#fff;color:#2B2520;font:inherit;font-size:16px">'
+ +'</div>'
  +'<input name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">'
  +'<p data-err role="alert" style="min-height:18px;margin:0 0 8px;font-size:13px;color:#B3261E"></p>'
  +'</div>'
@@ -99,7 +118,8 @@ function show(a){link=a;opened=Date.now();who=null;ans={};sent=0;var L=T[isAr()?
  +'<button type="submit" style="'+BTN+'">'+L.next+'</button>'
  +'</form>';
  document.body.appendChild(box);document.addEventListener("keydown",onKey,true);
- var f=box.querySelector("form"),err=box.querySelector("[data-err]"),fn=f.querySelector("[name=name]"),fp=f.querySelector("[name=phone]"),fw=f.querySelector("[name=website]");
+ var f=box.querySelector("form"),err=box.querySelector("[data-err]"),fn=f.querySelector("[name=name]"),fp=f.querySelector("[name=phone]"),fw=f.querySelector("[name=website]"),fc=f.querySelector("[name=cc]");
+ ccTouched=false;fc.addEventListener("change",function(){ccTouched=true});preselectCountry(fc);
  box.addEventListener("click",function(e){if(e.target===box||e.target.closest("[data-x]")){close();return}
   var c=e.target.closest("[data-q]");if(!c)return;var k=c.getAttribute("data-q"),v=c.getAttribute("data-v"),was=ans.look;
   if(ans[k]===v)delete ans[k];else ans[k]=v;
@@ -109,10 +129,10 @@ function show(a){link=a;opened=Date.now();who=null;ans={};sent=0;var L=T[isAr()?
  f.addEventListener("input",function(){err.textContent=""});
  f.addEventListener("submit",function(e){e.preventDefault();
   if(who){openWa();return}
-  var name=fn.value.trim(),phone=latin(fp.value.trim()),d=phone.replace(/\D/g,"");
+  var name=fn.value.trim(),iso=fc.value,dial=(CC[ccIndex(iso)]||CC[0])[1],phone=fullPhone(fp.value.trim(),dial),d=phone.replace(/\D/g,""),local=latin(fp.value).replace(/\D/g,"");
   if(name.length<2){err.textContent=L.en;fn.focus();return}
-  if(d.length<7||d.length>15||/^(\d)\1+$/.test(d)){err.textContent=L.ep;fp.focus();return}
-  who={name:name.slice(0,80),phone:phone.slice(0,30),website:fw.value,page:(location.pathname+location.search).slice(0,300),title:(document.title||"").slice(0,160)};
+  if(local.length<5||d.length<8||d.length>15||/^(\d)\1+$/.test(local)){err.textContent=L.ep;fp.focus();return}
+  who={name:name.slice(0,80),phone:phone.slice(0,20),cc:iso,website:fw.value,page:(location.pathname+location.search).slice(0,300),title:(document.title||"").slice(0,160)};
   step2()});
  setTimeout(function(){try{fn.focus({preventScroll:true})}catch(e){}},30)}
 function gate(e){
