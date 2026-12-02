@@ -23,6 +23,7 @@ const WHEN = ["Now", "Within 3 months", "Later"] as const;
 const lead = z.object({
   name: z.string().trim().min(2).max(80),
   phone: z.string().trim().max(30),
+  cc: z.string().trim().max(2).optional(), // ISO country of the dial code the visitor chose
   website: z.string().max(200).optional(), // hidden field people never see
   ms: z.number().optional(), // time from the box opening to sending
   page: z.string().max(300).optional(),
@@ -57,6 +58,16 @@ function tooMany(ip: string): boolean {
 
 const SITE_HOSTS = new Set(["fanoproperties.com", "www.fanoproperties.com", "localhost"]);
 
+// The box asks where the visitor is so it can pre-select their country code (Cloudflare's view of
+// the connection; "XX" or missing means unknown)
+export async function GET(req: Request) {
+  const country = req.headers.get("cf-ipcountry")?.toUpperCase();
+  return NextResponse.json(
+    { country: country && country !== "XX" ? country : null },
+    { headers: { "Cache-Control": "private, no-store" } },
+  );
+}
+
 export async function POST(req: Request) {
   // Only this site's own pages may send
   const origin = req.headers.get("origin");
@@ -78,7 +89,12 @@ export async function POST(req: Request) {
   // Bots get the same answer as people, and nothing is saved
   if (d.website || (d.ms !== undefined && d.ms < MIN_FILL_MS)) return NextResponse.json({ ok: true });
 
-  const digits = d.phone.replace(/\D/g, "");
+  // Numbers arrive as +<country code><number>; an older page copy may still send a local number or
+  // a 00-prefixed one, which is kept as typed apart from 00 → +
+  let phone = d.phone.replace(/[^\d+]/g, "");
+  if (phone.startsWith("00")) phone = "+" + phone.slice(2);
+  if (phone.startsWith("+")) phone = "+" + phone.slice(1).replace(/\D/g, "");
+  const digits = phone.replace(/\D/g, "");
   if (digits.length < 7 || digits.length > 15 || /^(\d)\1+$/.test(digits)) {
     return NextResponse.json({ ok: false, error: "phone" }, { status: 400 });
   }
@@ -99,6 +115,7 @@ export async function POST(req: Request) {
     d.page && `Page: ${d.page}`,
     "They were sent on to WhatsApp +971 52 571 9164 and may already have messaged there.",
     country && country !== "XX" && `Visitor country: ${country}`,
+    d.cc && d.cc.toUpperCase() !== country && `Phone country: ${d.cc.toUpperCase()}`,
   ].filter(Boolean).join("\n");
   const attribution = Object.fromEntries(
     Object.entries({
@@ -117,7 +134,7 @@ export async function POST(req: Request) {
         firstName: (firstName ?? d.name).slice(0, 50),
         lastName: (rest.join(" ") || "-").slice(0, 50),
         email: "",
-        phone: d.phone,
+        phone,
         message,
       },
       select: { id: true },
@@ -131,7 +148,7 @@ export async function POST(req: Request) {
     sendLeadToFanoApp({
       inquiryId,
       name: d.name,
-      phone: d.phone,
+      phone,
       message,
       project: where.slice(0, 160),
       unit: d.type && d.type !== "Other" ? d.type : undefined,
