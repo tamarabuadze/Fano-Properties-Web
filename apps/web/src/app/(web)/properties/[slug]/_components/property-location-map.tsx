@@ -82,7 +82,7 @@ export function PropertyLocationMap({ title, area, lng, lat, exact, image }: Pro
             <p className="max-w-sm text-[14px] leading-[1.7] text-[#F4EFEA]/70">The map couldn&apos;t load just now.</p>
           </div>
         )}
-        <div className="absolute bottom-10 left-4 z-[3] flex flex-wrap gap-2 sm:left-5">
+        <div className="absolute left-4 top-4 z-[3] flex flex-wrap gap-2 sm:left-5 sm:top-5">
           <button type="button" onClick={() => ctrl.current?.goTo(-1)} className="lx-map-btn" disabled={!ready}>
             Recentre
           </button>

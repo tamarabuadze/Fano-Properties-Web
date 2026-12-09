@@ -136,7 +136,7 @@ export function LuxMap({ properties, office }: { properties: MapProperty[]; offi
           )}
 
           {/* Satellite or night look */}
-          <div className="lx-map-modes absolute bottom-10 right-4 z-[3] flex sm:bottom-12 sm:right-6" role="group" aria-label="Map style">
+          <div className="lx-map-modes absolute bottom-12 right-6 z-[3] hidden lg:flex" role="group" aria-label="Map style">
             {(["satellite", "night"] as const).map((m) => (
               <button
                 key={m}
@@ -190,9 +190,9 @@ export function LuxMap({ properties, office }: { properties: MapProperty[]; offi
           {current && (
             <div key={active} className="lx-map-card absolute right-4 top-4 w-[min(300px,calc(100%-2rem))] overflow-hidden sm:right-6 sm:top-6">
               {currentListing?.image && (
-                <Link href={`/properties/${currentListing.slug}`} className="block" tabIndex={-1} aria-hidden="true">
+                <Link href={`/properties/${currentListing.slug}`} className="hidden sm:block" tabIndex={-1} aria-hidden="true">
                   {/* eslint-disable-next-line @next/next/no-img-element -- listing photos come from several hosts */}
-                  <img src={currentListing.image} alt="" className="h-[150px] w-full object-cover" loading="lazy" />
+                  <img src={currentListing.image} alt="" className="hidden h-[150px] w-full object-cover sm:block" loading="lazy" />
                 </Link>
               )}
               <div className="p-5">
@@ -217,6 +217,14 @@ export function LuxMap({ properties, office }: { properties: MapProperty[]; offi
         <div className="mt-4 flex gap-2 overflow-x-auto px-5 pb-2 sm:px-0 lg:hidden">
           <button type="button" onClick={() => ctrl.current?.setTouring(!touring)} className="lx-map-btn shrink-0" disabled={!ready}>
             {touring ? "Pause" : "Play tour"}
+          </button>
+          <button
+            type="button"
+            onClick={() => switchMode(mode === "satellite" ? "night" : "satellite")}
+            className="lx-map-btn shrink-0"
+            disabled={!ready}
+          >
+            {mode === "satellite" ? "Night view" : "Satellite"}
           </button>
           {points.map((p, i) => (
             <button

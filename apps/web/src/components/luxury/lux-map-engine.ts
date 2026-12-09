@@ -255,8 +255,8 @@ export function satelliteMapStyle(): object {
           "fill-extrusion-color": "#F4EFEA",
           "fill-extrusion-height": ["coalesce", ["get", "render_height"], 0],
           "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0],
-          "fill-extrusion-opacity": ["interpolate", ["linear"], ["zoom"], 14, 0, 15, 0.32],
-          "fill-extrusion-vertical-gradient": true,
+          "fill-extrusion-opacity": ["interpolate", ["linear"], ["zoom"], 14, 0, 15, 0.16],
+          "fill-extrusion-vertical-gradient": false,
         },
       },
       {
@@ -370,6 +370,7 @@ function dots(points: EnginePoint[], active: number) {
 }
 
 const ease = (t: number) => 1 - Math.pow(1 - t, 3);
+const NO_PAD = { top: 0, bottom: 0, left: 0, right: 0 };
 
 export interface MapOptions {
   mode?: MapMode;
@@ -426,10 +427,10 @@ export function createFanoMap(
   const overview = () => {
     if (single) {
       const p = points[0]!;
-      return { center: [p.lng, p.lat], zoom: closeZoom() - 0.3, pitch: 58, bearing: -20 };
+      return { center: [p.lng, p.lat], zoom: closeZoom() - 0.3, pitch: 58, bearing: -20, padding: NO_PAD };
     }
     const cam = map.cameraForBounds(bounds, { padding: small ? 40 : { top: 100, bottom: 100, left: 380, right: 120 } });
-    return { center: cam?.center, zoom: Math.min((cam?.zoom ?? 10.5) + 0.25, 12.5), pitch: 56, bearing: -18 };
+    return { center: cam?.center, zoom: Math.min((cam?.zoom ?? 10.5) + 0.25, 12.5), pitch: 56, bearing: -18, padding: NO_PAD };
   };
 
   const refresh = () => {
@@ -460,6 +461,8 @@ export function createFanoMap(
         center: [p.lng, p.lat],
         zoom: closeZoom(),
         pitch: 64,
+        // On a phone the listing card covers the top of the map, so the pin sits lower down
+        padding: { top: small && !single ? 240 : 0, bottom: 0, left: 0, right: 0 },
         bearing,
         duration: reduce ? 0 : 5200,
         curve: 1.45,
@@ -511,10 +514,11 @@ export function createFanoMap(
   map.on("rotatestart", userStop);
   map.on("pitchstart", userStop);
 
-  // The listings' own layers: a soft gold glow under each pin, and in the night look the gold towers.
+  // The night look's own layers: a soft gold glow under each listing and the gold towers. On the
+  // satellite map the photo pins carry the listings alone, so the real city stays clear.
   // A new style drops every added layer, so they go back on each time the look changes.
   const addFanoLayers = () => {
-    if (map.getSource("fano-dots")) return;
+    if (mode !== "night" || map.getSource("fano-dots")) return;
     map.addSource("fano-towers", { type: "geojson", data: towers(points, active, grow) });
     map.addSource("fano-dots", { type: "geojson", data: dots(points, active) });
     map.addLayer({
@@ -525,29 +529,27 @@ export function createFanoMap(
         "circle-color": "#E2A862",
         "circle-blur": 1,
         "circle-pitch-alignment": "map",
-        "circle-opacity":
-          mode === "satellite" ? ["case", ["get", "active"], 0.45, 0] : ["case", ["get", "active"], 0.55, 0.28],
+        "circle-opacity": ["case", ["get", "active"], 0.55, 0.28],
         "circle-radius": ["interpolate", ["exponential", 2], ["zoom"], 9, 7, 12, 22, 15, 120, 17, 420],
       },
     });
-    if (mode === "night")
-      map.addLayer({
-        id: "fano-towers",
-        type: "fill-extrusion",
-        source: "fano-towers",
-        paint: {
-          "fill-extrusion-color": [
-            "case",
-            ["==", ["get", "tier"], "podium"], ["case", ["get", "active"], "#B98A55", "#8C6A47"],
-            ["==", ["get", "tier"], "crown"], ["case", ["get", "active"], "#FFF1D6", "#F7D597"],
-            ["case", ["get", "active"], "#FFDDA0", "#E2A862"],
-          ],
-          "fill-extrusion-base": ["get", "base"],
-          "fill-extrusion-height": ["get", "top"],
-          "fill-extrusion-opacity": 0.96,
-          "fill-extrusion-vertical-gradient": true,
-        },
-      });
+    map.addLayer({
+      id: "fano-towers",
+      type: "fill-extrusion",
+      source: "fano-towers",
+      paint: {
+        "fill-extrusion-color": [
+          "case",
+          ["==", ["get", "tier"], "podium"], ["case", ["get", "active"], "#B98A55", "#8C6A47"],
+          ["==", ["get", "tier"], "crown"], ["case", ["get", "active"], "#FFF1D6", "#F7D597"],
+          ["case", ["get", "active"], "#FFDDA0", "#E2A862"],
+        ],
+        "fill-extrusion-base": ["get", "base"],
+        "fill-extrusion-height": ["get", "top"],
+        "fill-extrusion-opacity": 0.96,
+        "fill-extrusion-vertical-gradient": true,
+      },
+    });
   };
 
   // The pins: on the satellite map each listing's own photo; at night a gold light
