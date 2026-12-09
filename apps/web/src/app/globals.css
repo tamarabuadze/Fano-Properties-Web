@@ -324,6 +324,12 @@ html:has(> body > .lx-root), html:has(.lx-root) body { background: #E6DFD5; }
 .lx-rise-1 { animation-delay: 0.15s; }
 .lx-rise-2 { animation-delay: 0.3s; }
 .lx-rise-3 { animation-delay: 0.45s; }
+/* Hero reel: a featured property with no film of its own drifts slowly, like a camera move */
+.lx-drift { animation: lx-drift 9s ease-out both; transform-origin: 60% 45%; }
+@keyframes lx-drift { from { transform: scale(1.12) translate3d(1.5%, 0, 0); } to { transform: scale(1.02) translate3d(-1%, 0, 0); } }
+/* Hero reel: the property caption fades in with each change */
+.lx-reel-caption { animation: lx-reel-caption .8s cubic-bezier(0.2, 0.65, 0.25, 1) both; }
+@keyframes lx-reel-caption { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes lx-rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
 
 /* Scroll cue: a thin line that breathes */
@@ -350,7 +356,7 @@ html[data-theme="navy"] .lx-root .lx-photo-type .btn-gold-outline:hover { color:
 .lx-root ::-webkit-scrollbar-thumb:hover, body:has(> .lx-root)::-webkit-scrollbar-thumb:hover { background: #E2A862; }
 
 @media (prefers-reduced-motion: reduce) {
-  .lx-rise { animation: none; opacity: 1; transform: none; }
+  .lx-rise, .lx-reel-caption, .lx-drift { animation: none; opacity: 1; transform: none; }
   .lx-scroll-line { animation: none; opacity: 0.6; transform: none; }
 }
 
@@ -429,7 +435,13 @@ header :is(a,button):focus-visible { outline:2px solid #E2A862; outline-offset:5
 }
 
 /* Hero and closing photo veils: strong sand veil in the sand theme, light navy veil in navy */
-.lx-veil { background: linear-gradient(to top, rgb(var(--lx-page-rgb)) 0%, rgb(var(--lx-page-rgb) / .75) 50%, rgb(var(--lx-page-rgb) / .3) 100%); }
+/* Hero veil: a muted taupe wash over the films, deepening to the page sand only behind the text */
+.lx-veil { background:
+  linear-gradient(to right, rgb(var(--lx-page-rgb) / .55) 0%, rgb(var(--lx-page-rgb) / .2) 45%, transparent 70%),
+  linear-gradient(to top, rgb(var(--lx-page-rgb)) 0%, rgb(var(--lx-page-rgb) / .5) 35%, rgb(92 86 80 / .22) 100%); }
+.lx-hero-film { filter: saturate(.78) contrast(.96); }
+/* Phones: the text covers most of the picture, so the wash is a little fuller there */
+@media (max-width: 639px) { .lx-veil { box-shadow: inset 0 0 0 100vmax rgb(var(--lx-page-rgb) / .28); } }
 .lx-veil-top { background: linear-gradient(to bottom, rgb(var(--lx-page-rgb) / .8), transparent); }
 
 /* Theme switch button */
@@ -462,6 +474,7 @@ html[data-theme="navy"] .lx-link-quiet { color: rgba(244, 239, 234, 0.6); }
 html[data-theme="navy"] .lx-underline { color: #FFFFFF; border-bottom-color: #FFFFFF; }
 html[data-theme="navy"] .lx-underline:hover { color: #E2A862; border-color: #E2A862; }
 html[data-theme="navy"] .lx-veil { background: linear-gradient(to top, rgb(var(--lx-page-rgb)) 0%, rgb(var(--lx-page-rgb) / .35) 50%, rgb(var(--lx-page-rgb) / .1) 100%); }
+html[data-theme="navy"] .lx-hero-film { filter: none; }
 html[data-theme="navy"] .lx-veil-top { background: linear-gradient(to bottom, rgb(var(--lx-page-rgb) / .6), transparent); }
 html[data-theme="navy"] .theme-tg:hover { color: #E2A862; border-color: #E2A862; }
 html[data-theme="navy"] .lx-root .text-\[\#B3413A\] { color: #F0A08F; }
