@@ -8,6 +8,8 @@ import { PropertyAmenities } from "./_components/property-amenities";
 import { PropertyInquiryForm } from "./_components/property-inquiry-form";
 import { RelatedProperties } from "./_components/related-properties";
 import { PropertyAgentCard } from "./_components/property-agent-card";
+import { PropertyLocationMap } from "./_components/property-location-map";
+import { findArea } from "@/lib/dubai-areas";
 import { RoiCalculator } from "@/components/roi/roi-calculator";
 import { totalPrice, splitListingTitle } from "@fano/utils";
 import { buildPageMeta, metaDescription } from "@/lib/seo";
@@ -62,6 +64,17 @@ export default async function PropertyPage({ params }: PropertyPageProps) {
   const fullPrice = totalPrice(Number(property.price), property.priceUnit, property.sqft);
   const displayTitle = splitListingTitle(property.title).headline;
 
+  // Where to pin the listing: its own coordinates when it has them, else the centre of its community
+  const lat = property.lat != null ? Number(property.lat) : null;
+  const lng = property.lng != null ? Number(property.lng) : null;
+  const community = findArea(`${property.location} ${property.city}`);
+  const place =
+    lat != null && lng != null && Math.abs(lat) > 0.01
+      ? { lat, lng, exact: true, area: community?.name ?? property.location }
+      : community
+        ? { lat: community.at[1], lng: community.at[0], exact: false, area: community.name }
+        : null;
+
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "RealEstateListing",
@@ -108,6 +121,16 @@ export default async function PropertyPage({ params }: PropertyPageProps) {
             <PropertyOverview property={property as never} />
             {property.amenities.length > 0 && (
               <PropertyAmenities amenities={property.amenities} />
+            )}
+            {place && (
+              <PropertyLocationMap
+                title={displayTitle}
+                area={place.area}
+                lat={place.lat}
+                lng={place.lng}
+                exact={place.exact}
+                image={property.coverImage}
+              />
             )}
             {property.listingType === "sale" && fullPrice > 0 && (
               <section id="roi" className="scroll-mt-28">

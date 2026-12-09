@@ -134,6 +134,7 @@ async function getMapPropertiesUncached() {
       unitType: true,
       lat: true,
       lng: true,
+      coverImage: true,
     },
   });
   return placeOnMap(
