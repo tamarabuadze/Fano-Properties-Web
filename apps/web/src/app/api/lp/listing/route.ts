@@ -5,6 +5,7 @@ import { prisma } from "@fano/db";
 import { sendLeadToFanoApp } from "@/lib/fano-app";
 import type { Attribution } from "@/lib/attribution";
 import { checkPhone, visitorCountry } from "@/lib/phone";
+import { visitorDevice } from "@/lib/visitor";
 
 // The form on the "List your property" landing pages (/lp/en|ar/list-your-property) posts here.
 // Like the website's own List Your Property form, each submission is saved under Inquiries in the
@@ -89,12 +90,14 @@ export async function POST(req: Request) {
 
   // The team app sees the website server's location, so pass the visitor's country from Cloudflare
   const country = req.headers.get("cf-ipcountry")?.toUpperCase();
+  const device = visitorDevice(req.headers);
   const lead = (inquiryId?: string) => ({
     inquiryId,
     name: f.name,
     phone: f.phone,
     email: f.email || undefined,
-    message: country && country !== "XX" ? `${message}\nVisitor country: ${country}` : message,
+    message: [message, country && country !== "XX" && `Visitor country: ${country}`, device && `Device: ${device}`]
+      .filter(Boolean).join("\n"),
     project: "List your property",
     unit: [f.propertyType, bedrooms, f.status].filter(Boolean).join(" · "),
     purpose: f.intent ? `Owner wants to ${f.intent.toLowerCase()}` : "Owner listing",
