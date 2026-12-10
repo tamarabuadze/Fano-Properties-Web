@@ -15,7 +15,16 @@ interface Office { title: string; area: string; lng: number; lat: number }
 // Slide 05: Dubai from the air (satellite, tilted in 3D) with every Fano listing pinned with its
 // photo; the night look with gold towers is one tap away. The map and its library load only when
 // the slide comes near the screen, and the camera tour runs only while it is in view.
-export function LuxMap({ properties, office }: { properties: MapProperty[]; office: Office }) {
+export function LuxMap({
+  properties,
+  office,
+  embedded = false,
+}: {
+  properties: MapProperty[];
+  office: Office;
+  /** inside another section ("Dubai, by introduction."), which carries the heading */
+  embedded?: boolean;
+}) {
   const sectionRef = useRef<HTMLElement>(null);
   const mapRef = useRef<HTMLDivElement>(null);
   const ctrl = useRef<FanoMapController | null>(null);
@@ -96,7 +105,12 @@ export function LuxMap({ properties, office }: { properties: MapProperty[]; offi
   const currentListing = active > 0 ? properties[active - 1] : null;
 
   return (
-    <section ref={sectionRef} className="lx-map-section relative overflow-hidden py-24 lg:py-32" data-hide-wa-float>
+    <section
+      ref={sectionRef}
+      className={`lx-map-section relative overflow-hidden ${embedded ? "pb-24 pt-10 lg:pb-32 lg:pt-14" : "py-24 lg:py-32"}`}
+      data-hide-wa-float
+    >
+      {!embedded && (
       <div className="container-site">
         <div className="grid gap-8 lg:grid-cols-12 lg:items-end lg:gap-16">
           <Reveal className="lg:col-span-6">
@@ -113,8 +127,8 @@ export function LuxMap({ properties, office }: { properties: MapProperty[]; offi
           </Reveal>
         </div>
       </div>
-
-      <div className="mx-auto mt-12 max-w-[1680px] sm:px-6 lg:mt-16 lg:px-10">
+      )}
+      <div className={`mx-auto max-w-[1680px] sm:px-6 lg:px-10 ${embedded ? "" : "mt-12 lg:mt-16"}`}>
         <div className="lx-map-frame relative h-[clamp(460px,76vh,860px)] overflow-hidden sm:rounded-[6px]">
           {/* MapLibre's stylesheet sets its own box to position: relative, so the map fills a sized wrapper */}
           <div className="absolute inset-0">
