@@ -7,6 +7,7 @@ import { after } from "next/server";
 import { headers } from "next/headers";
 import { sendLeadToFanoApp } from "@/lib/fano-app";
 import { checkPhone, visitorCountry, PHONE_ERROR } from "@/lib/phone";
+import { visitorDevice } from "@/lib/visitor";
 
 const inquirySchema = z.object({
   firstName: z.string().min(1, "First name is required").max(50),
@@ -70,6 +71,7 @@ export async function submitInquiry(data: InquiryFormData) {
     // Copy it to the Fano team app's Lead inbox once the visitor has their answer.
     // The app sees the website server's location, so pass the visitor's country from Cloudflare.
     const country = (await headers()).get("cf-ipcountry")?.toUpperCase();
+    const device = visitorDevice(await headers());
     if (inquiry.phone) {
       after(async () => {
         const property = inquiry.propertyId
@@ -80,8 +82,8 @@ export async function submitInquiry(data: InquiryFormData) {
           name: `${inquiry.firstName} ${inquiry.lastName}`.trim(),
           phone: inquiry.phone!,
           email: inquiry.email,
-          message: country && country !== "XX" ? `${inquiry.message}
-Visitor country: ${country}` : inquiry.message,
+          message: [inquiry.message, country && country !== "XX" && `Visitor country: ${country}`, device && `Device: ${device}`]
+            .filter(Boolean).join("\n"),
           project: property?.title ?? "fanoproperties.com",
           purpose: inquiry.type === "property" ? "Property enquiry" : "General enquiry",
           page,
