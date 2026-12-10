@@ -1,16 +1,11 @@
 import Image from "next/image";
-import type { MapProperty } from "@/lib/dubai-areas";
-import { LuxMap } from "./lux-map";
 import { Reveal } from "./reveal";
-
-interface Office { title: string; area: string; lng: number; lat: number }
 
 // "Dubai, by introduction." over the beachfront of the Palm Jebel Ali villas (from that listing's
 // photos in the site's media), shaded warm so the light type reads the same in both site themes.
-// Below it, Dubai from the air: the satellite map with every Fano listing pinned.
-export function LuxStatement({ properties, office }: { properties: MapProperty[]; office: Office }) {
+// The satellite map is the last section of the home page (LuxMap in app/(web)/page.tsx).
+export function LuxStatement() {
   return (
-    <>
     <section className="relative isolate overflow-hidden bg-[#1A1612]">
       <div className="absolute inset-0 -z-10" aria-hidden="true">
         <Image
@@ -53,14 +48,7 @@ export function LuxStatement({ properties, office }: { properties: MapProperty[]
         <p className="mt-8 max-w-sm text-[14px] leading-[1.9] text-[#F7F1E8]/85 [text-shadow:0_1px_12px_rgba(0,0,0,0.4)]">
           A private advisory for clients who prefer that the finest addresses never reach the open market.
         </p>
-        <p className="mt-6 max-w-md text-[13px] leading-[1.8] text-[#F7F1E8]/70 [text-shadow:0_1px_12px_rgba(0,0,0,0.4)]">
-          Below, our Dubai from the air. Every pin is a Fano listing: tap one to fly over it, tap again to open the property.
-        </p>
       </Reveal>
-      {/* Fades the photo into the map below */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-b from-transparent to-[#120E0B]" aria-hidden="true" />
     </section>
-    <LuxMap properties={properties} office={office} embedded />
-    </>
   );
 }
