@@ -580,3 +580,37 @@ html[data-theme="navy"] .lx-root .text-\[\#B3413A\] { color: #F0A08F; }
 @media (prefers-reduced-motion: reduce) { .lx-pin-dot::after, .lx-map-loading { animation: none; } .lx-pin-frame { transition: none; } }
 .lx-app-hero { background: linear-gradient(180deg, rgba(26, 21, 18, .78), rgba(26, 21, 18, .92)), url("/hero-dubai.webp") center / cover; }
 .lx-app-card { background: linear-gradient(180deg, transparent 40%, rgba(26, 21, 18, .35)), url("/collection-offices.webp") center / cover; }
+/* Click and hover motion, approved from the preview on 10 Dec 2026: every button presses in
+   when clicked, outline buttons and property cards lift, underlines draw across, the chosen
+   chip pops and a gold line sweeps under the field being typed in. Quick (under half a
+   second), no bounce, and nothing changes size or position in the layout. Off for visitors
+   who ask for reduced motion. */
+.lx-root .btn-gold:active,
+.lx-root .btn-gold-outline:active { transform: scale(.96); transition-duration: .08s; }
+.lx-root .btn-gold-outline { transition: border-color .2s, background .2s, color .2s, transform .22s cubic-bezier(.2,.8,.2,1), box-shadow .25s; }
+.lx-root .btn-gold-outline:hover { transform: translateY(-2px); box-shadow: 0 10px 20px -12px rgba(140,106,71,.7); }
+.lx-root .lx-underline,
+.lx-root .lx-underline:hover { border-bottom-color: transparent !important; }
+.lx-root .lx-underline { background: linear-gradient(currentColor, currentColor) 0 100% / 35% 1px no-repeat; transition: color .3s, background-size .35s cubic-bezier(.2,.8,.2,1); }
+.lx-root .lx-underline:hover { background-size: 100% 1px; }
+[dir="rtl"] .lx-root .lx-underline, .lx-root [dir="rtl"] .lx-underline { background-position: 100% 100%; }
+.lx-root nav[aria-label="Main navigation"] a { background: linear-gradient(#8C6A47, #8C6A47) 0 100% / 0 1px no-repeat; transition: background-size .3s cubic-bezier(.2,.8,.2,1), color .2s; }
+.lx-root nav[aria-label="Main navigation"] a:hover { background-size: 100% 1px; }
+.lx-root a.group[href^="/properties/"] { transition: transform .3s cubic-bezier(.2,.8,.2,1); }
+.lx-root a.group[href^="/properties/"]:hover { transform: translateY(-4px); }
+.lx-root a.group[href^="/properties/"]:active { transform: translateY(-1px) scale(.985); transition-duration: .08s; }
+.lx-root input.peer:checked + span { animation: lxPop .3s ease; }
+.lx-root input.peer + span:active { transform: scale(.95); }
+.lx-root form :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), textarea) {
+  background-image: linear-gradient(#D8984C, #D8984C); background-repeat: no-repeat; background-position: 0 100%; background-size: 0 2px;
+  transition: background-size .35s cubic-bezier(.2,.8,.2,1), border-color .2s; }
+.lx-root form :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), textarea):focus { background-size: 100% 2px; }
+.wa-float:active .wa-float-dot { transform: scale(.92); }
+@keyframes lxPop { 50% { transform: scale(1.08); } }
+@media (prefers-reduced-motion: reduce) {
+  .lx-root .btn-gold, .lx-root .btn-gold-outline, .lx-root .lx-underline, .lx-root a.group[href^="/properties/"],
+  .lx-root nav[aria-label="Main navigation"] a, .lx-root form input, .lx-root form textarea { transition: none; }
+  .lx-root .btn-gold:active, .lx-root .btn-gold-outline:active, .lx-root .btn-gold-outline:hover,
+  .lx-root a.group[href^="/properties/"]:hover, .lx-root a.group[href^="/properties/"]:active, .lx-root input.peer + span:active { transform: none; }
+  .lx-root input.peer:checked + span { animation: none; }
+}
