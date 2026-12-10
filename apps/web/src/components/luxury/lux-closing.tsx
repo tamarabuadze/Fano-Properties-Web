@@ -12,9 +12,13 @@ export function LuxClosing() {
       </div>
 
       <Reveal className="container-site relative z-10 flex flex-col items-start gap-8 pb-20 pt-40 lg:flex-row lg:items-end lg:justify-between lg:pb-28">
-        <h2 id="lx-closing-title" className="font-display text-[clamp(36px,5vw,72px)] font-normal leading-[0.98] tracking-[-0.015em] text-lx-text text-balance">
-          Your property.<br /><span className="italic text-lx-pale">Its next chapter.</span>
-        </h2>
+        <div>
+          <h2 id="lx-closing-title" className="font-display text-[clamp(36px,5vw,72px)] font-normal leading-[0.98] tracking-[-0.015em] text-lx-text text-balance">
+            Your property.<br /><span className="italic text-lx-pale">Its next chapter.</span>
+          </h2>
+          {/* Signed off with the tagline the hero opens on */}
+          <p className="mt-6 font-display text-[clamp(18px,1.9vw,24px)] italic leading-snug text-lx-text/75">Real Estate. Real Relationships.</p>
+        </div>
         <div className="max-w-sm">
           <p className="text-[15px] leading-[1.8] text-lx-text/70">
             Selling or leasing in Dubai? Share the details and an advisor will come back to you with a considered view.
