@@ -28,7 +28,7 @@ export function LuxIntroduction() {
     <section className="border-y border-lx-line bg-lx-page" data-hide-wa-float>
       <div className="container-site grid gap-14 py-24 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-center lg:gap-16 lg:py-32">
         <Reveal className="max-w-xl">
-          <p className="lx-numeral">03</p>
+          <p className="lx-numeral">01</p>
           <h2 className="mt-5 font-display text-[clamp(26px,3vw,40px)] font-normal leading-[1.1] tracking-[-0.01em] text-lx-text">
             Some of the finest homes in Dubai are never advertised.
             <span className="italic text-lx-pale"> Tell us what you are looking for.</span>
