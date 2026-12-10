@@ -2,6 +2,7 @@ import { NextResponse, after } from "next/server";
 import { prisma } from "@fano/db";
 import { z } from "zod";
 import { sendLeadToFanoApp } from "@/lib/fano-app";
+import { checkPhone, visitorCountry } from "@/lib/phone";
 
 // Name and mobile left in the box that shows before WhatsApp opens (lib/whatsapp-gate.ts), plus
 // the optional one-tap answers from its quick questions (buy/invest/rent, property type, budget,
@@ -89,15 +90,12 @@ export async function POST(req: Request) {
   // Bots get the same answer as people, and nothing is saved
   if (d.website || (d.ms !== undefined && d.ms < MIN_FILL_MS)) return NextResponse.json({ ok: true });
 
-  // Numbers arrive as +<country code><number>; an older page copy may still send a local number or
-  // a 00-prefixed one, which is kept as typed apart from 00 → +
-  let phone = d.phone.replace(/[^\d+]/g, "");
-  if (phone.startsWith("00")) phone = "+" + phone.slice(2);
-  if (phone.startsWith("+")) phone = "+" + phone.slice(1).replace(/\D/g, "");
-  const digits = phone.replace(/\D/g, "");
-  if (digits.length < 7 || digits.length > 15 || /^(\d)\1+$/.test(digits)) {
-    return NextResponse.json({ ok: false, error: "phone" }, { status: 400 });
-  }
+  // Only a real mobile number for its country is saved, as +<country code><number> (lib/phone.ts).
+  // A local number from an older page copy is read with the country the visitor picked, else
+  // where they are.
+  const checked = checkPhone(d.phone, d.cc || visitorCountry(req));
+  if (!checked.ok) return NextResponse.json({ ok: false, error: "phone" }, { status: 400 });
+  const phone = checked.e164;
 
   const ip = req.headers.get("cf-connecting-ip") ?? req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
   if (tooMany(ip)) return NextResponse.json({ ok: false, error: "too_many" }, { status: 429 });

@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { headers } from "next/headers";
 import { sendLeadToFanoApp } from "@/lib/fano-app";
+import { checkPhone, visitorCountry, PHONE_ERROR } from "@/lib/phone";
 
 const inquirySchema = z.object({
   firstName: z.string().min(1, "First name is required").max(50),
@@ -26,12 +27,6 @@ const inquirySchema = z.object({
 
 // A form sent this soon after it opened was not typed by a person
 const MIN_FILL_MS = 2500;
-
-/** 7 to 15 digits and not one digit repeated */
-function plausiblePhone(phone: string) {
-  const digits = phone.replace(/\D/g, "");
-  return digits.length >= 7 && digits.length <= 15 && !/^(\d)\1+$/.test(digits);
-}
 
 export type InquiryFormData = z.infer<typeof inquirySchema>;
 
@@ -56,8 +51,11 @@ export async function submitInquiry(data: InquiryFormData) {
   if (website || tooFast) {
     return { success: true, message: "Your inquiry has been submitted successfully." };
   }
-  if (inquiry.phone && !plausiblePhone(inquiry.phone)) {
-    return { success: false, error: "Please enter a valid mobile number, with country code if outside the UAE." };
+  // Only a real mobile number for its country is saved, as +<country code><number> (lib/phone.ts)
+  if (inquiry.phone) {
+    const checked = checkPhone(inquiry.phone, visitorCountry({ headers: await headers() }));
+    if (!checked.ok) return { success: false, error: PHONE_ERROR.en };
+    inquiry.phone = checked.e164;
   }
   try {
     const savedInquiry = await prisma.inquiry.create({

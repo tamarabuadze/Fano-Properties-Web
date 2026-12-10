@@ -4,6 +4,7 @@ import { z } from "zod";
 import { prisma } from "@fano/db";
 import { sendLeadToFanoApp } from "@/lib/fano-app";
 import type { Attribution } from "@/lib/attribution";
+import { checkPhone, visitorCountry } from "@/lib/phone";
 
 // The form on the "List your property" landing pages (/lp/en|ar/list-your-property) posts here.
 // Like the website's own List Your Property form, each submission is saved under Inquiries in the
@@ -33,12 +34,6 @@ const schema = z.object({
 });
 
 const MIN_FILL_MS = 2500;
-
-/** 7 to 15 digits and not one digit repeated */
-function plausiblePhone(phone: string) {
-  const digits = phone.replace(/\D/g, "");
-  return digits.length >= 7 && digits.length <= 15 && !/^(\d)\1+$/.test(digits);
-}
 
 /** Only this website's own pages may post here */
 function fromThisSite(req: Request) {
@@ -72,7 +67,10 @@ export async function POST(req: Request) {
 
   // Bots get the same answer as people, and nothing is saved
   if (f.website || (f.ms !== undefined && f.ms < MIN_FILL_MS)) return json({ ok: true });
-  if (!plausiblePhone(f.phone)) return json({ ok: false }, 400);
+  // Only a real mobile number for its country is saved, as +<country code><number> (lib/phone.ts)
+  const checked = checkPhone(f.phone, visitorCountry(req));
+  if (!checked.ok) return json({ ok: false, error: "phone" }, 400);
+  f.phone = checked.e164;
 
   const attribution = Object.fromEntries(
     Object.entries(f.attribution ?? {}).filter(([key]) => ATTRIBUTION_KEYS.includes(key)),
