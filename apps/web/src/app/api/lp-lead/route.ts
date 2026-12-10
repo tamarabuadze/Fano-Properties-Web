@@ -3,6 +3,7 @@ import { prisma } from "@fano/db";
 import { z } from "zod";
 import { sendLeadToFanoApp } from "@/lib/fano-app";
 import { checkPhone, visitorCountry } from "@/lib/phone";
+import { visitorDevice } from "@/lib/visitor";
 
 // Enquiries from the /lp landing pages. Each one is saved with the website's other enquiries
 // (Admin → Inquiries) and then handed to the Fano team app's Lead inbox as a "Website" lead.
@@ -76,6 +77,7 @@ export async function POST(req: Request) {
   if (tooMany(ip)) return NextResponse.json({ ok: false, error: "too_many" }, { status: 429 });
 
   const country = req.headers.get("cf-ipcountry")?.toUpperCase();
+  const device = visitorDevice(req.headers);
   const [firstName, ...rest] = d.name.split(/\s+/);
   const details = [
     d.project && `Landing page: ${d.project}`,
@@ -83,6 +85,7 @@ export async function POST(req: Request) {
     d.budget && `Budget: ${d.budget}`,
     d.purpose && `Purpose: ${d.purpose}`,
     country && country !== "XX" && `Visitor country: ${country}`,
+    device && `Device: ${device}`,
   ].filter(Boolean);
   const message = [d.message?.trim(), ...details].filter(Boolean).join("\n") || "Landing page enquiry";
 
@@ -111,7 +114,8 @@ export async function POST(req: Request) {
       name: d.name,
       phone: d.phone,
       email: d.email || undefined,
-      message: country && country !== "XX" ? `${d.message ?? ""}\nVisitor country: ${country}`.trim() : d.message,
+      message: [d.message?.trim(), country && country !== "XX" && `Visitor country: ${country}`, device && `Device: ${device}`]
+        .filter(Boolean).join("\n") || undefined,
       project: d.project,
       unit: d.unit,
       budget: d.budget,
