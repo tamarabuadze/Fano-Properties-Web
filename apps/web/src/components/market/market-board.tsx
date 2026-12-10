@@ -142,7 +142,6 @@ export function MarketTicker({ items, market, className = "" }: { items: NewsIte
   );
 }
 
-
 /**
  * The thin live strip pinned above the menu on every page: a "Live" badge, then the same tape of
  * developers' prices and Dubai headlines. The layout only renders it when there is something to show.
