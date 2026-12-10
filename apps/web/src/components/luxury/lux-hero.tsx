@@ -256,6 +256,10 @@ export function LuxHero({ slides }: { slides: HeroReelSlide[] }) {
             <Link href="/properties" className="btn-gold">View the Collection</Link>
             <Link href="/agents" className="lx-underline">Speak to an Advisor</Link>
           </div>
+          {/* Trust line: the licence and the office, both real */}
+          <p className="lx-rise lx-rise-3 mt-6 font-label text-[10px] font-semibold uppercase tracking-[0.24em] text-lx-text/60">
+            RERA 49852 · Churchill Executive Tower, Business Bay
+          </p>
         </div>
       </div>
 
