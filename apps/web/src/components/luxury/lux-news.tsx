@@ -15,8 +15,8 @@ function isRecent(iso: string) {
 
 // Dubai market and property news, updated automatically through the day: developers' share prices
 // (lib/dubai-market.ts) and the latest headlines (lib/dubai-news.ts). Headlines link out to the
-// publisher; nothing is copied from the articles. `ticker` adds the scrolling tape on top.
-export function LuxNews({ items, market = [], ticker = true }: { items: NewsItem[]; market?: MarketSeries[]; ticker?: boolean }) {
+// publisher; nothing is copied from the articles. `ticker` adds the scrolling tape on top (off by default: the live strip above the menu shows it on every page).
+export function LuxNews({ items, market = [], ticker = false }: { items: NewsItem[]; market?: MarketSeries[]; ticker?: boolean }) {
   if (items.length === 0 && market.length === 0) return null;
   const sources = [...new Set(items.map((i) => i.source))].join(", ");
 
