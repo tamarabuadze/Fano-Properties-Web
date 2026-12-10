@@ -176,7 +176,14 @@ function setVal(inp,v){try{var d=Object.getOwnPropertyDescriptor(HTMLInputElemen
 function msg(inp){var p=inp.__fanoErr;if(!p){p=document.createElement("p");p.setAttribute("role","alert");p.style.cssText="margin:4px 0 0;font-size:13px;color:#B3261E;text-align:start";
  var w=inp.__fanoWrap||inp;w.parentNode.insertBefore(p,w.nextSibling);inp.__fanoErr=p}return p}
 function skip(inp){return inp.__fano||inp.getAttribute("data-fano-phone")==="own"||!inp.form||/^\/admin/.test(location.pathname)}
-function enhance(inp){if(skip(inp))return;inp.__fano=1;
+// On the website's React pages the picker must wait until React has taken over the field
+// (hydration): changing the page before that makes React throw the whole page away and draw it
+// again, which shows as a flash and resets the forms. A field React has taken over carries a
+// __reactFiber key; the plain HTML landing pages have no React and are enhanced at once.
+var REACT=!!document.querySelector('script[src*="/_next/"]');
+function owned(inp){if(!REACT)return true;var ks=Object.keys(inp);for(var i=0;i<ks.length;i++)if(ks[i].indexOf("__reactFiber")===0)return true;return false}
+function later(inp,n){setTimeout(function(){if(!inp.__fano&&inp.isConnected)enhance(inp,n)},250)}
+function enhance(inp,n){if(skip(inp))return;if(!owned(inp)){if((n||0)<40)later(inp,(n||0)+1);return}inp.__fano=1;
  var sel=document.createElement("select");sel.setAttribute("aria-label",isAr()?"رمز الدولة":"Country code");
  var cs=getComputedStyle(inp);
  sel.className=inp.className;sel.style.cssText="flex:0 0 auto;width:112px;min-width:0;padding-left:6px;padding-right:4px;margin:0";
@@ -202,7 +209,9 @@ function onSubmit(e){var f=e.target;if(!f||!f.querySelectorAll)return;scan(f);
  if(bad){e.preventDefault();e.stopImmediatePropagation();try{bad.focus()}catch(x){}}}
 document.addEventListener("submit",onSubmit,true);
 function start(){scan(document);try{new MutationObserver(function(m){for(var i=0;i<m.length;i++)for(var j=0;j<m[i].addedNodes.length;j++){var n=m[i].addedNodes[j];if(n.nodeType===1){if(n.matches&&n.matches('input[type="tel"]'))enhance(n);else scan(n)}}}).observe(document.documentElement,{childList:true,subtree:true})}catch(e){}}
-if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
+function go(){if(REACT)setTimeout(start,0);else start()}
+if(REACT){if(document.readyState==="complete")go();else window.addEventListener("load",go)}
+else if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",go);else go();
 })();`;
 
 /** The phone check for the browser, as plain JavaScript (included with the WhatsApp box script) */
