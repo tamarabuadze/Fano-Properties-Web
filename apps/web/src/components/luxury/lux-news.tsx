@@ -26,7 +26,8 @@ export function LuxNews({ items, market = [], ticker = false }: { items: NewsIte
       <div className="container-site pt-24 lg:pt-32">
         <Reveal className="mb-12 flex flex-col gap-6 lg:mb-16 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <p className="flex items-center gap-3 font-label text-[11px] font-semibold uppercase tracking-[0.2em] text-lx-pale">
+            <p className="lx-numeral">05</p>
+            <p className="mt-5 flex items-center gap-3 font-label text-[11px] font-semibold uppercase tracking-[0.2em] text-lx-pale">
               <span className="relative flex h-2 w-2" aria-hidden="true">
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#1F8A5B] opacity-60 motion-reduce:animate-none" />
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-[#1F8A5B]" />

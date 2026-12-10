@@ -33,7 +33,7 @@ export function LuxCollections() {
     <section className="bg-lx-surface py-24 lg:py-36">
       <div className="container-site">
         <Reveal className="mb-14 max-w-2xl lg:mb-20">
-          <p className="lx-numeral">02</p>
+          <p className="lx-numeral">03</p>
           <h2 className="mt-5 font-display text-[clamp(32px,3.8vw,50px)] font-normal leading-[1.02] tracking-[-0.01em] text-lx-text">
             Different spaces.<br /><span className="italic text-lx-pale">The same personal touch.</span>
           </h2>

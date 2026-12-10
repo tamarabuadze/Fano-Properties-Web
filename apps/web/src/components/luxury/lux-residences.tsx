@@ -35,7 +35,7 @@ export function LuxResidences({ properties }: { properties: Listing[] }) {
         {/* Header row */}
         <Reveal className="mb-10 flex flex-col gap-6 lg:mb-12 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <p className="lx-numeral">01</p>
+            <p className="lx-numeral">02</p>
             <h2 className="mt-5 font-display text-[clamp(32px,3.8vw,50px)] font-normal leading-[1.02] tracking-[-0.01em] text-lx-text">
               Featured{" "}
               <span className="italic text-lx-pale">properties.</span>
