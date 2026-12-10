@@ -345,6 +345,16 @@ html:has(> body > .lx-root), html:has(.lx-root) body { background: #E6DFD5; }
   .lx-ticker-track { animation: none; }
 }
 
+/* Live ticker strip above the menu on every page: the menu, the mobile menu and the page move down by its height */
+.lx-root { --lx-ticker-h: 0px; }
+.lx-root.lx-has-ticker { --lx-ticker-h: 2.25rem; }
+.lx-has-ticker > header { top: var(--lx-ticker-h); }
+.lx-has-ticker > main.fano-web { padding-top: var(--lx-ticker-h); }
+.lx-has-ticker .fixed.inset-0.z-40.pt-20 { padding-top: calc(5rem + var(--lx-ticker-h)); }
+.lx-live-dot { animation: lxLive 1.6s ease-in-out infinite; }
+@keyframes lxLive { 0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(91, 192, 138, 0.6); } 50% { opacity: .55; box-shadow: 0 0 0 4px rgba(91, 192, 138, 0); } }
+@media (prefers-reduced-motion: reduce) { .lx-live-dot { animation: none; } }
+
 /* Photo banners: light type in both themes, so outline buttons and fields over the photo stay legible */
 .lx-root .lx-photo-type .btn-gold-outline,
 html[data-theme="navy"] .lx-root .lx-photo-type .btn-gold-outline { color: #F7F1E8; border-color: rgba(226, 168, 98, 0.7); }

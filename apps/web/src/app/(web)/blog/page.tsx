@@ -8,7 +8,6 @@ import { getDubaiPropertyNews } from "@/lib/dubai-news";
 import { getDubaiMarket } from "@/lib/dubai-market";
 import { PageBanner } from "@/components/luxury/page-banner";
 import { LuxNews } from "@/components/luxury/lux-news";
-import { MarketTicker } from "@/components/market/market-board";
 
 const title = "Dubai Property Insights | Market Updates & Investment Guides";
 const description = "Market updates, buying guides and investment insights for Dubai real estate, from the Fano Properties team.";
@@ -43,7 +42,6 @@ export default async function BlogPage({ searchParams }: BlogPageProps) {
         accent="market updates."
         subtitle="Expert insights, buying guides, and the latest Dubai real estate market news."
       />
-      <MarketTicker items={news} market={market} />
 
       <div className="container-site py-12 lg:py-16">
         <BlogCategories categories={categories} activeSlug={params.category} />

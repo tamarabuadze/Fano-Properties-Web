@@ -9,6 +9,9 @@ import { defaultTheme, themeScript } from "@/lib/site-theme";
 import { WhatsAppFloat } from "@/components/shared/whatsapp-float";
 import { WaFloatWatch } from "@/components/shared/wa-float-watch";
 import { whatsAppGateJs } from "@/lib/whatsapp-gate";
+import { SiteTicker } from "@/components/market/market-board";
+import { getDubaiPropertyNews } from "@/lib/dubai-news";
+import { getDubaiMarket } from "@/lib/dubai-market";
 
 
 export default async function WebLayout({ children }: { children: React.ReactNode }) {
@@ -17,11 +20,18 @@ export default async function WebLayout({ children }: { children: React.ReactNod
   // Cloudflare tells us the visitor's country; unknown counts as needing consent
   const country = (await headers()).get("cf-ipcountry")?.toUpperCase();
   const askConsent = !country || country === "XX" || CONSENT_COUNTRIES.includes(country);
+  // The live ticker on every page (both lists are kept in memory for an hour, so this is quick)
+  const [news, market] = await Promise.all([
+    getDubaiPropertyNews(6).catch(() => []),
+    getDubaiMarket().catch(() => []),
+  ]);
+  const hasTicker = news.length > 0 || market.length > 0;
 
   return (
-    <div className="lx-root">
+    <div className={hasTicker ? "lx-root lx-has-ticker" : "lx-root"}>
       {/* Sand (team app look) or navy: the visitor's saved choice, else SITE_THEME */}
       <script dangerouslySetInnerHTML={{ __html: themeScript(defaultTheme()) }} />
+      <SiteTicker items={news} market={market} />
       <LuxNavbar showAgents={showAgents} />
       <main className="fano-web">{children}</main>
       <LuxFooter showAgents={showAgents} />
