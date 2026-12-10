@@ -362,3 +362,22 @@ html[dir=rtl] .wa-float .lbl{order:0;font-family:"IBM Plex Sans Arabic",Inter,sa
 .theme-tg{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer;padding:0}
 .theme-tg:hover,.theme-tg:focus-visible{color:var(--gold-deep);border-color:var(--gold-deep);outline:none}
 @media (max-width:720px){.theme-tg{width:30px;height:30px}}
+/* Click and hover motion, approved from the preview on 10 Dec 2026 (same as the website):
+   buttons press in, cards lift, the chosen option pops, and cards and section headings rise
+   into view as the visitor scrolls, in browsers that can tie animation to scrolling. Off for
+   reduced motion. */
+.btn:active{transform:scale(.96);transition-duration:.08s}
+.pc:hover{transform:translateY(-4px)}
+.pc:active{transform:translateY(-1px) scale(.985);transition-duration:.08s}
+.seg input:checked+span{animation:lpPop .3s ease}
+.seg span:active{transform:scale(.95)}
+.wa-float:active .dot{transform:scale(.92)}
+@keyframes lpPop{50%{transform:scale(1.06)}}
+@keyframes lpRise{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+@supports (animation-timeline: view()){
+  .sec-head,.card.fact,.card.feat,.pc,.gal{animation:lpRise linear both;animation-timeline:view();animation-range:entry 0% entry 40%}
+}
+@media (prefers-reduced-motion:reduce){
+  .btn:active,.pc:hover,.pc:active,.seg span:active,.wa-float:active .dot{transform:none}
+  .seg input:checked+span,.sec-head,.card.fact,.card.feat,.pc,.gal{animation:none}
+}
