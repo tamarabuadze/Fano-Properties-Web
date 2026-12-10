@@ -93,13 +93,14 @@ export default async function HomePage() {
     <>
       {jsonLdScript}
       <LuxHero slides={heroReelFromProperties(heroProperties)} />
+      {/* Brand story first: name, promise, private advisory; then proof, people, market, journal */}
       <LuxStatement />
+      <LuxIntroduction />
       <LuxResidences properties={properties as never} />
       <LuxCollections />
-      <LuxIntroduction />
       <LuxTeam people={agents as never[]} />
-      <LuxJournal articles={articles as never} />
       <LuxNews items={news} market={market} />
+      <LuxJournal articles={articles as never} />
       <LuxClosing />
       {/* Dubai from the air, at the end of the page */}
       <LuxMap properties={mapProperties} office={FANO_OFFICE} />
