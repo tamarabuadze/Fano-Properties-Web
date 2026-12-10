@@ -8,6 +8,7 @@ import { getDubaiPropertyNews } from "@/lib/dubai-news";
 import { getDubaiMarket } from "@/lib/dubai-market";
 import { SOCIAL_LINKS } from "@/lib/social-links";
 import { LuxHero } from "@/components/luxury/lux-hero";
+import { heroReelFromProperties } from "@/lib/hero-reel";
 import { LuxStatement } from "@/components/luxury/lux-statement";
 import { LuxResidences } from "@/components/luxury/lux-residences";
 import { LuxCollections } from "@/components/luxury/lux-collections";
@@ -70,8 +71,9 @@ const jsonLd = {
 };
 
 export default async function HomePage() {
-  const [properties, agents, articles, news, market, mapProperties] = await Promise.all([
+  const [properties, heroProperties, agents, articles, news, market, mapProperties] = await Promise.all([
     getFeaturedProperties(3).catch(() => []),
+    getFeaturedProperties(6).catch(() => []),
     getAgents().catch(() => []),
     getLatestArticles(2).catch(() => []),
     getDubaiPropertyNews(6).catch(() => []),
@@ -89,7 +91,7 @@ export default async function HomePage() {
   return (
     <>
       {jsonLdScript}
-      <LuxHero />
+      <LuxHero slides={heroReelFromProperties(heroProperties)} />
       <LuxStatement properties={mapProperties} office={FANO_OFFICE} />
       <LuxResidences properties={properties as never} />
       <LuxCollections />
