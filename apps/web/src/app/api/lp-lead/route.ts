@@ -2,6 +2,7 @@ import { NextResponse, after } from "next/server";
 import { prisma } from "@fano/db";
 import { z } from "zod";
 import { sendLeadToFanoApp } from "@/lib/fano-app";
+import { checkPhone, visitorCountry } from "@/lib/phone";
 
 // Enquiries from the /lp landing pages. Each one is saved with the website's other enquiries
 // (Admin → Inquiries) and then handed to the Fano team app's Lead inbox as a "Website" lead.
@@ -66,10 +67,10 @@ export async function POST(req: Request) {
   // Bots get the same answer as people, and nothing is saved
   if (d.website || (d.ms !== undefined && d.ms < MIN_FILL_MS)) return NextResponse.json({ ok: true });
 
-  const digits = d.phone.replace(/\D/g, "");
-  if (digits.length < 7 || digits.length > 15 || /^(\d)\1+$/.test(digits)) {
-    return NextResponse.json({ ok: false, error: "phone" }, { status: 400 });
-  }
+  // Only a real mobile number for its country is saved, as +<country code><number> (lib/phone.ts)
+  const checked = checkPhone(d.phone, visitorCountry(req));
+  if (!checked.ok) return NextResponse.json({ ok: false, error: "phone" }, { status: 400 });
+  d.phone = checked.e164;
 
   const ip = req.headers.get("cf-connecting-ip") ?? req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
   if (tooMany(ip)) return NextResponse.json({ ok: false, error: "too_many" }, { status: 429 });
