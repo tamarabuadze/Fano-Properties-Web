@@ -94,6 +94,9 @@ export function PropertyOverview({ property }: { property: Property }) {
           {property.listingType === "rent" && (
             <span className="text-lg text-lx-muted"> /month</span>
           )}
+          {property.listingType === "lease" && property.priceUnit !== "per_sqft" && (
+            <span className="text-lg text-lx-muted"> per year</span>
+          )}
         </p>
       </div>
 
