@@ -3,6 +3,7 @@ import { prisma } from "@fano/db";
 import { z } from "zod";
 import { sendLeadToFanoApp } from "@/lib/fano-app";
 import { checkPhone, visitorCountry } from "@/lib/phone";
+import { visitorDevice } from "@/lib/visitor";
 
 // Name and mobile left in the box that shows before WhatsApp opens (lib/whatsapp-gate.ts), plus
 // the optional one-tap answers from its quick questions (buy/invest/rent, property type, budget,
@@ -106,6 +107,7 @@ export async function POST(req: Request) {
   const answers = [d.look, d.type, budget, d.when].filter(Boolean);
 
   const country = req.headers.get("cf-ipcountry")?.toUpperCase();
+  const device = visitorDevice(req.headers);
   const where = d.title?.trim() || d.page || "fanoproperties.com";
   const message = [
     `Tapped WhatsApp on: ${where}`,
@@ -114,6 +116,7 @@ export async function POST(req: Request) {
     "They were sent on to WhatsApp +971 52 571 9164 and may already have messaged there.",
     country && country !== "XX" && `Visitor country: ${country}`,
     d.cc && d.cc.toUpperCase() !== country && `Phone country: ${d.cc.toUpperCase()}`,
+    device && `Device: ${device}`,
   ].filter(Boolean).join("\n");
   const attribution = Object.fromEntries(
     Object.entries({
