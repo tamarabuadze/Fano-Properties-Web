@@ -20,13 +20,15 @@
 // Google Ads conversion exactly as before. A sent lead is also reported as whatsapp_lead.
 // Plain ES5 so it runs the same in the React site and the static /lp pages.
 
+import { phoneGuardJs } from "./phone";
+
 const GATE_JS = String.raw`(function(){
 if(window.__fanoWaGate)return;window.__fanoWaGate=1;
 var DONE="fano-wa-lead",WA=/^https:\/\/(wa\.me|api\.whatsapp\.com|(www\.)?whatsapp\.com)\//i;
 var T={
- en:{t:"Before we open WhatsApp",s:"Leave your name and mobile so an advisor can follow up, even if the chat drops.",n:"Your name",p:"Mobile number",cc:"Country code",next:"Continue",go:"Continue to WhatsApp",en:"Please enter your name.",ep:"Please enter a valid mobile number.",x:"Close",
+ en:{t:"Before we open WhatsApp",s:"Leave your name and mobile so an advisor can follow up, even if the chat drops.",n:"Your name",p:"Mobile number",cc:"Country code",next:"Continue",go:"Continue to WhatsApp",en:"Please enter your name.",ep:"Please enter a valid mobile number with the right country code.",x:"Close",
   qt:"A few quick questions",qs:"Optional. Tap what fits so your advisor can send the right options.",mine:"My interest: "},
- ar:{t:"قبل فتح واتساب",s:"اترك اسمك ورقم جوالك ليتابع معك أحد مستشارينا، حتى لو انقطعت المحادثة.",n:"الاسم",p:"رقم الجوال",cc:"رمز الدولة",next:"متابعة",go:"المتابعة إلى واتساب",en:"يرجى كتابة اسمك.",ep:"يرجى كتابة رقم جوال صحيح.",x:"إغلاق",
+ ar:{t:"قبل فتح واتساب",s:"اترك اسمك ورقم جوالك ليتابع معك أحد مستشارينا، حتى لو انقطعت المحادثة.",n:"الاسم",p:"رقم الجوال",cc:"رمز الدولة",next:"متابعة",go:"المتابعة إلى واتساب",en:"يرجى كتابة اسمك.",ep:"يرجى إدخال رقم جوال صحيح مع رمز الدولة الصحيح.",x:"إغلاق",
   qt:"أسئلة سريعة",qs:"اختياري. اختر ما يناسبك ليرسل لك مستشارك الخيارات المناسبة.",mine:"اهتمامي: "}};
 // Each question: the key sent to /api/wa-lead, its label, and its choices as [value sent, English, Arabic]
 var Q=[
@@ -109,7 +111,7 @@ function show(a){link=a;opened=Date.now();who=null;ans={};sent=0;var L=T[isAr()?
  +'<input name="name" autocomplete="name" maxlength="80" placeholder="'+L.n+'" aria-label="'+L.n+'" style="display:block;width:100%;box-sizing:border-box;height:46px;margin:0 0 10px;padding:0 12px;border:1px solid #D9CFC0;border-radius:10px;background:#fff;color:#2B2520;font:inherit;font-size:16px">'
  +'<div dir="ltr" style="display:flex;gap:6px;margin:0 0 6px">'
  +'<select name="cc" aria-label="'+L.cc+'" style="flex:0 0 auto;width:118px;height:46px;box-sizing:border-box;padding:0 6px;border:1px solid #D9CFC0;border-radius:10px;background:#fff;color:#2B2520;font:inherit;font-size:15px">'+ccOptions()+'</select>'
- +'<input name="phone" type="tel" inputmode="tel" autocomplete="tel-national" maxlength="20" dir="ltr" placeholder="'+L.p+'" aria-label="'+L.p+'" style="flex:1 1 auto;min-width:0;height:46px;box-sizing:border-box;padding:0 12px;border:1px solid #D9CFC0;border-radius:10px;background:#fff;color:#2B2520;font:inherit;font-size:16px">'
+ +'<input name="phone" type="tel" data-fano-phone="own" inputmode="tel" autocomplete="tel-national" maxlength="20" dir="ltr" placeholder="'+L.p+'" aria-label="'+L.p+'" style="flex:1 1 auto;min-width:0;height:46px;box-sizing:border-box;padding:0 12px;border:1px solid #D9CFC0;border-radius:10px;background:#fff;color:#2B2520;font:inherit;font-size:16px">'
  +'</div>'
  +'<input name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">'
  +'<p data-err role="alert" style="min-height:18px;margin:0 0 8px;font-size:13px;color:#B3261E"></p>'
@@ -131,7 +133,10 @@ function show(a){link=a;opened=Date.now();who=null;ans={};sent=0;var L=T[isAr()?
   if(who){openWa();return}
   var name=fn.value.trim(),iso=fc.value,dial=(CC[ccIndex(iso)]||CC[0])[1],phone=fullPhone(fp.value.trim(),dial),d=phone.replace(/\D/g,""),local=latin(fp.value).replace(/\D/g,"");
   if(name.length<2){err.textContent=L.en;fn.focus();return}
-  if(local.length<5||d.length<8||d.length>15||/^(\d)\1+$/.test(local)){err.textContent=L.ep;fp.focus();return}
+  // The same check as every other form (lib/phone.ts): a mobile number that fits the country
+  var chk=window.FanoPhone&&window.FanoPhone.check(fp.value,iso);
+  if(chk){if(!chk.ok){err.textContent=L.ep;fp.focus();return}phone=chk.e164;if(chk.country&&ccIndex(chk.country)>=0)iso=chk.country}
+  else if(local.length<5||d.length<8||d.length>15||/^(\d)\1+$/.test(local)){err.textContent=L.ep;fp.focus();return}
   who={name:name.slice(0,80),phone:phone.slice(0,20),cc:iso,website:fw.value,page:(location.pathname+location.search).slice(0,300),title:(document.title||"").slice(0,160)};
   step2()});
  setTimeout(function(){try{fn.focus({preventScroll:true})}catch(e){}},30)}
@@ -145,12 +150,13 @@ document.addEventListener("click",gate,true);
 document.addEventListener("auxclick",gate,true);
 })();`;
 
-/** The script itself, for an inline <script> in the React pages */
+/** The script itself, for an inline <script> in the React pages. The phone check for every form
+ * on the page (lib/phone.ts) comes with it, so each page that has the box also gets that check. */
 export function whatsAppGateJs(): string {
-  return GATE_JS;
+  return phoneGuardJs() + "\n" + GATE_JS;
 }
 
 /** The script as a tag, for the static /lp pages */
 export function whatsAppGateTag(): string {
-  return `<script>${GATE_JS}</script>\n`;
+  return `<script>${whatsAppGateJs()}</script>\n`;
 }
