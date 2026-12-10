@@ -114,7 +114,7 @@ export function LuxMap({
       <div className="container-site">
         <div className="grid gap-8 lg:grid-cols-12 lg:items-end lg:gap-16">
           <Reveal className="lg:col-span-6">
-            <p className="lx-numeral !text-[#E2A862]">05</p>
+            <p className="lx-numeral !text-[#E2A862]">06</p>
             <h2 className="mt-5 font-display text-[clamp(32px,3.8vw,50px)] font-normal leading-[1.02] tracking-[-0.01em] text-[#F4EFEA]">
               Our Dubai, <span className="italic text-[#E2A862]">mapped.</span>
             </h2>
