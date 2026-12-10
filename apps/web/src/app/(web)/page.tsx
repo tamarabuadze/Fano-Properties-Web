@@ -13,7 +13,6 @@ import { LuxResidences } from "@/components/luxury/lux-residences";
 import { LuxCollections } from "@/components/luxury/lux-collections";
 import { LuxIntroduction } from "@/components/luxury/lux-introduction";
 import { LuxTeam } from "@/components/luxury/lux-team";
-import { LuxMap } from "@/components/luxury/lux-map";
 import { LuxJournal } from "@/components/luxury/lux-journal";
 import { LuxNews } from "@/components/luxury/lux-news";
 import { LuxClosing } from "@/components/luxury/lux-closing";
@@ -91,12 +90,11 @@ export default async function HomePage() {
     <>
       {jsonLdScript}
       <LuxHero />
-      <LuxStatement />
+      <LuxStatement properties={mapProperties} office={FANO_OFFICE} />
       <LuxResidences properties={properties as never} />
       <LuxCollections />
       <LuxIntroduction />
       <LuxTeam people={agents as never[]} />
-      <LuxMap properties={mapProperties} office={FANO_OFFICE} />
       <LuxJournal articles={articles as never} />
       <LuxNews items={news} market={market} />
       <LuxClosing />

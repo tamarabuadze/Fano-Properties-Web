@@ -16,6 +16,8 @@ export interface MapProperty {
   lat: number;
   /** true when the listing has its own coordinates; false when it is placed by community */
   exact: boolean;
+  /** the cover photo, shown in the listing's pin and card */
+  image: string | null;
 }
 
 // [keywords, display name, [lng, lat]]: the more specific names come first
@@ -59,7 +61,7 @@ const AREAS: [string[], string, [number, number]][] = [
   [["jumeirah"], "Jumeirah", [55.245, 25.205]],
 ];
 
-function findArea(text: string) {
+export function findArea(text: string) {
   const t = text.toLowerCase();
   for (const [keys, name, at] of AREAS) if (keys.some((k) => t.includes(k))) return { name, at };
   return null;
@@ -78,6 +80,7 @@ interface Row {
   unitType: string | null;
   lat: number | null;
   lng: number | null;
+  coverImage?: string | null;
 }
 
 function kindOf(r: Row): MapKind {
@@ -97,6 +100,7 @@ export function placeOnMap(rows: Row[]): MapProperty[] {
       title: r.title,
       kind: kindOf(r),
       listing: r.listingType === "sale" ? ("sale" as const) : ("rent" as const),
+      image: r.coverImage || null,
     };
     if (r.lat != null && r.lng != null && Math.abs(r.lat) > 0.01) {
       out.push({ ...base, area: area?.name ?? r.location, lng: r.lng, lat: r.lat, exact: true });

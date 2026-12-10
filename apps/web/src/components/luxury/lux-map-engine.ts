@@ -1,6 +1,10 @@
-// The homepage map (slide 05): Dubai at night in Fano colours, with every Fano listing standing
-// up as an illustrated gold tower, and a slow camera tour from one listing to the next.
-// Map data: OpenFreeMap vector tiles (free, no key, OpenStreetMap data). Rendering: MapLibre GL.
+// The homepage map (slide 05) and the map on each property page. Two looks:
+//  - satellite (the default): real aerial photography of Dubai, tilted in 3D like Google Earth, with
+//    street and community names on top and every listing pinned with its own photo;
+//  - night: Dubai at night in Fano colours, every listing standing up as an illustrated gold tower.
+// A slow camera tour flies from one listing to the next.
+// Imagery: Esri World Imagery (free tiles, attribution required). Streets, names and 3D buildings:
+// OpenFreeMap vector tiles (free, no key, OpenStreetMap data). Rendering: MapLibre GL.
 // Kept free of React so the same code can be tried on its own in a browser.
 // MapLibre itself is loaded from a CDN by lux-map.tsx, so only the parts used here are typed.
 
@@ -25,6 +29,7 @@ export interface MlMap {
   cameraForBounds(bounds: [LngLat, LngLat], options?: object): { center?: unknown; zoom?: number } | undefined;
   stop(): void;
   remove(): void;
+  setStyle(style: object, options?: { diff?: boolean }): void;
 }
 /* eslint-enable @typescript-eslint/no-explicit-any */
 export interface MapLibre {
@@ -38,11 +43,17 @@ export interface EnginePoint {
   kind: "office" | "shop" | "home" | "villa" | "hq";
   lng: number;
   lat: number;
+  /** the listing's cover photo, shown in its pin on the satellite map */
+  image?: string | null;
 }
+
+export type MapMode = "satellite" | "night";
 
 export interface EngineCallbacks {
   onActive?: (index: number) => void;
   onTour?: (touring: boolean) => void;
+  /** a pin that is already selected was tapped again: open that listing */
+  onOpen?: (index: number) => void;
 }
 
 const TILES = "https://tiles.openfreemap.org";
@@ -198,6 +209,93 @@ export function fanoMapStyle(): object {
   };
 }
 
+const IMAGERY = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
+
+// Dubai from the air: real satellite photography, 3D buildings as a faint glass layer that shows
+// their height when the camera tilts, and street and community names in white
+export function satelliteMapStyle(): object {
+  return {
+    version: 8,
+    glyphs: `${TILES}/fonts/{fontstack}/{range}.pbf`,
+    sources: {
+      omt: { type: "vector", url: `${TILES}/planet` },
+      imagery: {
+        type: "raster",
+        tiles: [IMAGERY],
+        tileSize: 256,
+        maxzoom: 19,
+        attribution: "Imagery &copy; Esri, Maxar, Earthstar Geographics",
+      },
+    },
+    sky: {
+      "sky-color": "#6E8FB0",
+      "horizon-color": "#E6D3B8",
+      "fog-color": "#D9C7AE",
+      "sky-horizon-blend": 0.6,
+      "horizon-fog-blend": 0.5,
+      "fog-ground-blend": 0.25,
+      "atmosphere-blend": 0.4,
+    },
+    light: { anchor: "map", color: "#FFF4E0", intensity: 0.35, position: [1.3, 210, 35] },
+    layers: [
+      { id: "bg", type: "background", paint: { "background-color": "#1B2228" } },
+      {
+        id: "imagery",
+        type: "raster",
+        source: "imagery",
+        paint: { "raster-saturation": 0.08, "raster-contrast": 0.06, "raster-fade-duration": 200 },
+      },
+      {
+        id: "buildings",
+        type: "fill-extrusion",
+        source: "omt",
+        "source-layer": "building",
+        minzoom: 14,
+        paint: {
+          "fill-extrusion-color": "#F4EFEA",
+          "fill-extrusion-height": ["coalesce", ["get", "render_height"], 0],
+          "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0],
+          "fill-extrusion-opacity": ["interpolate", ["linear"], ["zoom"], 14, 0, 15, 0.16],
+          "fill-extrusion-vertical-gradient": false,
+        },
+      },
+      {
+        id: "road-names",
+        type: "symbol",
+        source: "omt",
+        "source-layer": "transportation_name",
+        minzoom: 13.5,
+        filter: ["in", ["get", "class"], ["literal", ["motorway", "trunk", "primary", "secondary"]]],
+        layout: {
+          "symbol-placement": "line",
+          "text-field": NAME,
+          "text-font": ["Noto Sans Regular"],
+          "text-size": ["interpolate", ["linear"], ["zoom"], 13.5, 10, 17, 13],
+          "text-letter-spacing": 0.05,
+        },
+        paint: { "text-color": "#FFFFFF", "text-halo-color": "rgba(0,0,0,0.75)", "text-halo-width": 1.4 },
+      },
+      {
+        id: "places",
+        type: "symbol",
+        source: "omt",
+        "source-layer": "place",
+        minzoom: 10,
+        filter: ["in", ["get", "class"], ["literal", ["suburb", "neighbourhood", "quarter"]]],
+        layout: {
+          "text-field": NAME,
+          "text-font": ["Noto Sans Bold"],
+          "text-size": ["interpolate", ["linear"], ["zoom"], 10, 10, 15, 13],
+          "text-transform": "uppercase",
+          "text-letter-spacing": 0.18,
+          "text-max-width": 8,
+        },
+        paint: { "text-color": "#FFFFFF", "text-halo-color": "rgba(0,0,0,0.7)", "text-halo-width": 1.6 },
+      },
+    ],
+  };
+}
+
 // A regular polygon around a point, radius in metres
 function ring(lng: number, lat: number, r: number, sides: number, rot = 0): [number, number][] {
   const out: [number, number][] = [];
@@ -272,10 +370,25 @@ function dots(points: EnginePoint[], active: number) {
 }
 
 const ease = (t: number) => 1 - Math.pow(1 - t, 3);
+const NO_PAD = { top: 0, bottom: 0, left: 0, right: 0 };
 
-export function createFanoMap(ml: MapLibre, container: HTMLElement, points: EnginePoint[], cb: EngineCallbacks = {}) {
+export interface MapOptions {
+  mode?: MapMode;
+  /** the property page: one listing, framed close, no tour */
+  single?: boolean;
+}
+
+export function createFanoMap(
+  ml: MapLibre,
+  container: HTMLElement,
+  points: EnginePoint[],
+  cb: EngineCallbacks = {},
+  opts: MapOptions = {}
+) {
   const reduce = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   const small = container.clientWidth < 700;
+  const single = !!opts.single;
+  let mode: MapMode = opts.mode ?? "satellite";
 
   const lngs = points.map((p) => p.lng);
   const lats = points.map((p) => p.lat);
@@ -283,33 +396,41 @@ export function createFanoMap(ml: MapLibre, container: HTMLElement, points: Engi
     [Math.min(...lngs), Math.min(...lats)],
     [Math.max(...lngs), Math.max(...lats)],
   ];
+  const sidePad = small || single ? 40 : { top: 90, bottom: 90, left: 380, right: 120 };
 
   const map = new ml.Map({
     container,
-    style: fanoMapStyle(),
-    bounds,
-    fitBoundsOptions: { padding: small ? 40 : { top: 90, bottom: 90, left: 380, right: 120 } },
+    style: mode === "satellite" ? satelliteMapStyle() : fanoMapStyle(),
+    ...(single ? { center: [points[0]!.lng, points[0]!.lat], zoom: 15 } : { bounds, fitBoundsOptions: { padding: sidePad } }),
     pitch: 0,
     bearing: 0,
     minZoom: 8.5,
-    maxZoom: 17.5,
+    maxZoom: 18.5,
     maxPitch: 72,
     cooperativeGestures: true,
     attributionControl: { compact: true },
     canvasContextAttributes: { antialias: true },
   });
 
-  let active = -1;
+  let active = single ? 0 : -1;
   let grow = reduce ? 1 : 0;
   let touring = false;
   let visible = true;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let destroyed = false;
+  let started = false;
   const markers: MlMarker[] = [];
 
+  // Satellite photography rewards a closer, steeper look than the illustrated night city
+  const closeZoom = () => (mode === "satellite" ? (small ? 16 : 16.6) : small ? 14.6 : 15.2);
+
   const overview = () => {
+    if (single) {
+      const p = points[0]!;
+      return { center: [p.lng, p.lat], zoom: closeZoom() - 0.3, pitch: 58, bearing: -20, padding: NO_PAD };
+    }
     const cam = map.cameraForBounds(bounds, { padding: small ? 40 : { top: 100, bottom: 100, left: 380, right: 120 } });
-    return { center: cam?.center, zoom: Math.min((cam?.zoom ?? 10.5) + 0.25, 12.5), pitch: 56, bearing: -18 };
+    return { center: cam?.center, zoom: Math.min((cam?.zoom ?? 10.5) + 0.25, 12.5), pitch: 56, bearing: -18, padding: NO_PAD };
   };
 
   const refresh = () => {
@@ -338,8 +459,10 @@ export function createFanoMap(ml: MapLibre, container: HTMLElement, points: Engi
     map.flyTo(
       {
         center: [p.lng, p.lat],
-        zoom: small ? 14.6 : 15.2,
+        zoom: closeZoom(),
         pitch: 64,
+        // On a phone the listing card covers the top of the map, so the pin sits lower down
+        padding: { top: small && !single ? 240 : 0, bottom: 0, left: 0, right: 0 },
         bearing,
         duration: reduce ? 0 : 5200,
         curve: 1.45,
@@ -369,7 +492,7 @@ export function createFanoMap(ml: MapLibre, container: HTMLElement, points: Engi
   };
 
   const setTouring = (on: boolean) => {
-    if (reduce) on = false;
+    if (reduce || single) on = false;
     touring = on;
     clear();
     cb.onTour?.(on);
@@ -391,8 +514,11 @@ export function createFanoMap(ml: MapLibre, container: HTMLElement, points: Engi
   map.on("rotatestart", userStop);
   map.on("pitchstart", userStop);
 
-  map.on("load", () => {
-    if (destroyed) return;
+  // The night look's own layers: a soft gold glow under each listing and the gold towers. On the
+  // satellite map the photo pins carry the listings alone, so the real city stays clear.
+  // A new style drops every added layer, so they go back on each time the look changes.
+  const addFanoLayers = () => {
+    if (mode !== "night" || map.getSource("fano-dots")) return;
     map.addSource("fano-towers", { type: "geojson", data: towers(points, active, grow) });
     map.addSource("fano-dots", { type: "geojson", data: dots(points, active) });
     map.addLayer({
@@ -424,22 +550,50 @@ export function createFanoMap(ml: MapLibre, container: HTMLElement, points: Engi
         "fill-extrusion-vertical-gradient": true,
       },
     });
+  };
 
+  // The pins: on the satellite map each listing's own photo; at night a gold light
+  const addMarkers = () => {
+    markers.forEach((m) => m.remove());
+    markers.length = 0;
     points.forEach((p, i) => {
       const el = document.createElement("button");
       el.type = "button";
-      el.className = "lx-pin" + (p.kind === "hq" ? " lx-pin-hq" : "");
-      el.setAttribute("aria-label", `${p.title}, ${p.area}`);
-      el.innerHTML = `<span class="lx-pin-dot"></span><span class="lx-pin-label"></span>`;
+      const photo = mode === "satellite";
+      el.className = "lx-pin" + (p.kind === "hq" ? " lx-pin-hq" : "") + (photo ? " lx-pin-photo" : "");
+      el.setAttribute("aria-label", p.kind === "hq" ? `${p.title}, ${p.area}` : `${p.title}, ${p.area}. Tap again to open`);
+      el.innerHTML = photo
+        ? `<span class="lx-pin-frame"><span class="lx-pin-img"></span></span><span class="lx-pin-label"></span>`
+        : `<span class="lx-pin-dot"></span><span class="lx-pin-label"></span>`;
       (el.querySelector(".lx-pin-label") as HTMLElement).textContent = p.kind === "hq" ? "Fano Properties" : p.title;
+      const img = el.querySelector(".lx-pin-img") as HTMLElement | null;
+      if (img && p.image) img.style.backgroundImage = `url("${encodeURI(p.image).replace(/"/g, "%22")}")`;
+      else if (img) img.classList.add("lx-pin-img-empty");
+      el.toggleAttribute("data-active", i === active);
       el.addEventListener("click", (ev) => {
         ev.stopPropagation();
+        // First tap flies to the listing and shows its card; a second tap opens the property
+        if (i === active && p.kind !== "hq") {
+          cb.onOpen?.(i);
+          return;
+        }
         setTouring(false);
         visit(i, false);
       });
-      markers.push(new ml.Marker({ element: el, anchor: "center" }).setLngLat([p.lng, p.lat]).addTo(map));
+      markers.push(new ml.Marker({ element: el, anchor: photo ? "bottom" : "center" }).setLngLat([p.lng, p.lat]).addTo(map));
     });
+  };
 
+  map.on("style.load", () => {
+    if (destroyed) return;
+    addFanoLayers();
+    addMarkers();
+    refresh();
+  });
+
+  map.on("load", () => {
+    if (destroyed || started) return;
+    started = true;
     // Towers rise, the camera tilts down over the city, then the tour begins
     const start = performance.now();
     const rise = (t: number) => {
@@ -450,7 +604,7 @@ export function createFanoMap(ml: MapLibre, container: HTMLElement, points: Engi
     };
     if (!reduce) requestAnimationFrame(rise);
     map.easeTo({ ...overview(), duration: reduce ? 0 : 3800, essential: false }, { fano: true });
-    if (!reduce) timer = setTimeout(() => setTouring(true), 5200);
+    if (!reduce && !single) timer = setTimeout(() => setTouring(true), 5200);
   });
 
   return {
@@ -458,11 +612,16 @@ export function createFanoMap(ml: MapLibre, container: HTMLElement, points: Engi
     goTo(i: number) {
       setTouring(false);
       if (i < 0) {
-        setActive(-1);
+        setActive(single ? 0 : -1);
         map.flyTo({ ...overview(), duration: reduce ? 0 : 3200, essential: false }, { fano: true });
       } else visit(i, false);
     },
     setTouring,
+    setMode(m: MapMode) {
+      if (m === mode || destroyed) return;
+      mode = m;
+      map.setStyle(m === "satellite" ? satelliteMapStyle() : fanoMapStyle(), { diff: false });
+    },
     setVisible(v: boolean) {
       visible = v;
       if (!v) {

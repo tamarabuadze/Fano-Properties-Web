@@ -1,44 +1,30 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { MapProperty } from "@/lib/dubai-areas";
-import type { EnginePoint, FanoMapController, MapLibre } from "./lux-map-engine";
+import type { EnginePoint, FanoMapController, MapMode } from "./lux-map-engine";
+import { loadMapLibre } from "./maplibre-loader";
 import { Reveal } from "./reveal";
 
 const KIND_LABEL: Record<MapProperty["kind"], string> = { office: "Office", shop: "Shop", home: "Apartment", villa: "Villa" };
 
 interface Office { title: string; area: string; lng: number; lat: number }
 
-// MapLibre GL (the open-source map renderer) from the jsDelivr CDN, pinned with integrity hashes,
-// fetched only when the map slide comes near the screen
-const ML = "https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl";
-const ML_JS_SRI = "sha384-nXMl9YiLoSG5KBPTFgvxVuIqQQcqIvo0bFrvoEaGJC6r7IibIzF1S36Zbf/sKBtL";
-const ML_CSS_SRI = "sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK";
-
-let loading: Promise<MapLibre> | null = null;
-function loadMapLibre(): Promise<MapLibre> {
-  const w = window as unknown as { maplibregl?: MapLibre };
-  if (w.maplibregl) return Promise.resolve(w.maplibregl);
-  loading ??= new Promise<MapLibre>((resolve, reject) => {
-    const css = document.createElement("link");
-    Object.assign(css, { rel: "stylesheet", href: `${ML}.css`, integrity: ML_CSS_SRI, crossOrigin: "anonymous" });
-    document.head.appendChild(css);
-    const js = document.createElement("script");
-    Object.assign(js, { src: `${ML}.js`, integrity: ML_JS_SRI, crossOrigin: "anonymous", async: true });
-    js.onload = () => (w.maplibregl ? resolve(w.maplibregl) : reject(new Error("MapLibre missing")));
-    js.onerror = () => {
-      loading = null;
-      reject(new Error("MapLibre failed to load"));
-    };
-    document.head.appendChild(js);
-  });
-  return loading;
-}
-
-// Slide 05: Dubai at night with every Fano listing as a gold tower. The map and its library load
-// only when the slide comes near the screen, and the camera tour runs only while it is in view.
-export function LuxMap({ properties, office }: { properties: MapProperty[]; office: Office }) {
+// Slide 05: Dubai from the air (satellite, tilted in 3D) with every Fano listing pinned with its
+// photo; the night look with gold towers is one tap away. The map and its library load only when
+// the slide comes near the screen, and the camera tour runs only while it is in view.
+export function LuxMap({
+  properties,
+  office,
+  embedded = false,
+}: {
+  properties: MapProperty[];
+  office: Office;
+  /** inside another section ("Dubai, by introduction."), which carries the heading */
+  embedded?: boolean;
+}) {
   const sectionRef = useRef<HTMLElement>(null);
   const mapRef = useRef<HTMLDivElement>(null);
   const ctrl = useRef<FanoMapController | null>(null);
@@ -46,12 +32,15 @@ export function LuxMap({ properties, office }: { properties: MapProperty[]; offi
   const [touring, setTouring] = useState(false);
   const [failed, setFailed] = useState(false);
   const [ready, setReady] = useState(false);
+  const [mode, setMode] = useState<MapMode>("satellite");
+  const router = useRouter();
+  const modeRef = useRef<MapMode>("satellite");
 
   // The office first, then the listings: the tour starts at home
   const points: EnginePoint[] = useMemo(
     () => [
       { title: office.title, area: office.area, kind: "hq", lng: office.lng, lat: office.lat },
-      ...properties.map((p) => ({ title: p.title, area: p.area, kind: p.kind, lng: p.lng, lat: p.lat })),
+      ...properties.map((p) => ({ title: p.title, area: p.area, kind: p.kind, lng: p.lng, lat: p.lat, image: p.image })),
     ],
     [properties, office]
   );
@@ -68,7 +57,20 @@ export function LuxMap({ properties, office }: { properties: MapProperty[]; offi
       try {
         const [ml, engine] = await Promise.all([loadMapLibre(), import("./lux-map-engine")]);
         if (cancelled) return;
-        ctrl.current = engine.createFanoMap(ml, el, points, { onActive: setActive, onTour: setTouring });
+        ctrl.current = engine.createFanoMap(
+          ml,
+          el,
+          points,
+          {
+            onActive: setActive,
+            onTour: setTouring,
+            onOpen: (i) => {
+              const listing = properties[i - 1];
+              if (listing) router.push(`/properties/${listing.slug}`);
+            },
+          },
+          { mode: modeRef.current }
+        );
         ctrl.current.map.once("load", () => setReady(true));
       } catch {
         if (!cancelled) setFailed(true);
@@ -91,13 +93,24 @@ export function LuxMap({ properties, office }: { properties: MapProperty[]; offi
       ctrl.current?.destroy();
       ctrl.current = null;
     };
-  }, [points]);
+  }, [points, properties, router]);
+
+  const switchMode = (m: MapMode) => {
+    modeRef.current = m;
+    setMode(m);
+    ctrl.current?.setMode(m);
+  };
 
   const current = active >= 0 ? points[active] : null;
   const currentListing = active > 0 ? properties[active - 1] : null;
 
   return (
-    <section ref={sectionRef} className="lx-map-section relative overflow-hidden py-24 lg:py-32" data-hide-wa-float>
+    <section
+      ref={sectionRef}
+      className={`lx-map-section relative overflow-hidden ${embedded ? "pb-24 pt-10 lg:pb-32 lg:pt-14" : "py-24 lg:py-32"}`}
+      data-hide-wa-float
+    >
+      {!embedded && (
       <div className="container-site">
         <div className="grid gap-8 lg:grid-cols-12 lg:items-end lg:gap-16">
           <Reveal className="lg:col-span-6">
@@ -108,13 +121,14 @@ export function LuxMap({ properties, office }: { properties: MapProperty[]; offi
           </Reveal>
           <Reveal delay={0.1} className="lg:col-span-5 lg:col-start-8">
             <p className="max-w-md text-[15px] leading-[1.8] text-[#F4EFEA]/65">
-              Every gold tower is a Fano listing. Tap one to fly over it, or let the camera take you across the city.
+              Dubai from the air, in 3D. Every pin is a Fano listing: tap one to fly over it, tap again to open the property,
+              or let the camera take you across the city.
             </p>
           </Reveal>
         </div>
       </div>
-
-      <div className="mx-auto mt-12 max-w-[1680px] sm:px-6 lg:mt-16 lg:px-10">
+      )}
+      <div className={`mx-auto max-w-[1680px] sm:px-6 lg:px-10 ${embedded ? "" : "mt-12 lg:mt-16"}`}>
         <div className="lx-map-frame relative h-[clamp(460px,76vh,860px)] overflow-hidden sm:rounded-[6px]">
           {/* MapLibre's stylesheet sets its own box to position: relative, so the map fills a sized wrapper */}
           <div className="absolute inset-0">
@@ -134,6 +148,22 @@ export function LuxMap({ properties, office }: { properties: MapProperty[]; offi
               </p>
             </div>
           )}
+
+          {/* Satellite or night look */}
+          <div className="lx-map-modes absolute bottom-12 right-6 z-[3] hidden lg:flex" role="group" aria-label="Map style">
+            {(["satellite", "night"] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                onClick={() => switchMode(m)}
+                aria-pressed={mode === m}
+                className="lx-map-mode"
+                disabled={!ready}
+              >
+                {m === "satellite" ? "Satellite" : "Night"}
+              </button>
+            ))}
+          </div>
 
           {/* Listings panel (computers) */}
           <div className="lx-map-panel absolute left-6 top-6 hidden max-h-[calc(100%-3rem)] w-[330px] flex-col lg:flex">
@@ -172,7 +202,14 @@ export function LuxMap({ properties, office }: { properties: MapProperty[]; offi
 
           {/* The listing the camera is on */}
           {current && (
-            <div className="lx-map-card absolute right-4 top-4 w-[min(300px,calc(100%-2rem))] p-5 sm:right-6 sm:top-6">
+            <div key={active} className="lx-map-card absolute right-4 top-4 w-[min(300px,calc(100%-2rem))] overflow-hidden sm:right-6 sm:top-6">
+              {currentListing?.image && (
+                <Link href={`/properties/${currentListing.slug}`} className="hidden sm:block" tabIndex={-1} aria-hidden="true">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- listing photos come from several hosts */}
+                  <img src={currentListing.image} alt="" className="hidden h-[150px] w-full object-cover sm:block" loading="lazy" />
+                </Link>
+              )}
+              <div className="p-5">
               <p className="font-label text-[10px] font-semibold uppercase tracking-[0.22em] text-[#E2A862]">
                 {currentListing
                   ? `${currentListing.listing === "sale" ? "For sale" : "For rent"} · ${KIND_LABEL[currentListing.kind]}`
@@ -181,10 +218,11 @@ export function LuxMap({ properties, office }: { properties: MapProperty[]; offi
               <p className="mt-2 font-display text-[20px] leading-tight text-[#F4EFEA]">{currentListing ? current.title : "Fano Properties"}</p>
               <p className="mt-1 text-[12px] text-[#F4EFEA]/55">{current.area}</p>
               {currentListing ? (
-                <Link href={`/properties/${currentListing.slug}`} className="lx-map-link mt-4">View property</Link>
+                <Link href={`/properties/${currentListing.slug}`} className="lx-map-link mt-4">Open property</Link>
               ) : (
                 <Link href="/contact" className="lx-map-link mt-4">Visit us</Link>
               )}
+              </div>
             </div>
           )}
         </div>
@@ -193,6 +231,14 @@ export function LuxMap({ properties, office }: { properties: MapProperty[]; offi
         <div className="mt-4 flex gap-2 overflow-x-auto px-5 pb-2 sm:px-0 lg:hidden">
           <button type="button" onClick={() => ctrl.current?.setTouring(!touring)} className="lx-map-btn shrink-0" disabled={!ready}>
             {touring ? "Pause" : "Play tour"}
+          </button>
+          <button
+            type="button"
+            onClick={() => switchMode(mode === "satellite" ? "night" : "satellite")}
+            className="lx-map-btn shrink-0"
+            disabled={!ready}
+          >
+            {mode === "satellite" ? "Night view" : "Satellite"}
           </button>
           {points.map((p, i) => (
             <button
@@ -208,7 +254,7 @@ export function LuxMap({ properties, office }: { properties: MapProperty[]; offi
         </div>
 
         <p className="mt-4 px-5 text-[11px] leading-relaxed text-[#F4EFEA]/40 sm:px-0">
-          Towers are illustrations. Listings without an exact address are shown in their community; each property page has the full location.
+          Satellite imagery © Esri. In the night view the towers are illustrations. Listings without an exact address are shown in their community; each property page has the full location.
           Hold Ctrl (⌘ on Mac) to zoom with the mouse wheel, or use two fingers on a phone.
         </p>
       </div>
