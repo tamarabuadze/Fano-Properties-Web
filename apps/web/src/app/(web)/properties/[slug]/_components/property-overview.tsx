@@ -37,7 +37,12 @@ export function PropertyOverview({ property }: { property: Property }) {
   const isCommercial = property.propertyType === "commercial";
   const price = typeof property.price === "string" ? parseFloat(property.price) : property.price;
   const { headline, details } = splitListingTitle(property.title);
-  const address = formatPlace(property.location, property.city, property.state, property.country);
+  const address = formatPlace(
+    property.location,
+    property.city,
+    property.state,
+    property.country?.toUpperCase() === "AE" ? "UAE" : property.country,
+  );
   const blocks = parseDescription(property.description);
   const available = property.status === "available";
 

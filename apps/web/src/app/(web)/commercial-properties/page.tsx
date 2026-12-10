@@ -26,7 +26,7 @@ export default function CommercialPropertiesPage() {
       lead="Commercial property"
       accent="for sale in Dubai."
       intro={[
-        "Offices and commercial space in Business Bay, Downtown and along Sheikh Zayed Road, from single suites to larger floor plates. Every listing is checked with the developer before it goes live, and priced per sq ft so towers are easy to compare.",
+        "Offices and commercial space in Business Bay, along Sheikh Zayed Road, in Meydan and across Dubai, from single suites to larger floor plates. Every listing is checked with the developer before it goes live, and priced per sq ft so towers are easy to compare.",
       ]}
       filters={{ category: "commercial", listingType: "sale" }}
       listingsHeading="Commercial property for sale"
