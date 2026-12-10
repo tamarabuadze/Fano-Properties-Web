@@ -99,11 +99,11 @@ export default async function HomePage() {
       <LuxResidences properties={properties as never} />
       <LuxCollections />
       <LuxTeam people={agents as never[]} />
-      <LuxNews items={news} market={market} />
+      <LuxNews items={news} market={market} numeral="05" />
       <LuxJournal articles={articles as never} />
       <LuxClosing />
       {/* Dubai from the air, at the end of the page */}
-      <LuxMap properties={mapProperties} office={FANO_OFFICE} />
+      <LuxMap properties={mapProperties} office={FANO_OFFICE} numeral={articles.length > 0 ? "07" : "06"} />
     </>
   );
 }

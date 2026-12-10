@@ -16,7 +16,18 @@ function isRecent(iso: string) {
 // Dubai market and property news, updated automatically through the day: developers' share prices
 // (lib/dubai-market.ts) and the latest headlines (lib/dubai-news.ts). Headlines link out to the
 // publisher; nothing is copied from the articles. `ticker` adds the scrolling tape on top (off by default: the live strip above the menu shows it on every page).
-export function LuxNews({ items, market = [], ticker = false }: { items: NewsItem[]; market?: MarketSeries[]; ticker?: boolean }) {
+export function LuxNews({
+  items,
+  market = [],
+  ticker = false,
+  numeral,
+}: {
+  items: NewsItem[];
+  market?: MarketSeries[];
+  ticker?: boolean;
+  /** home page section number; other pages show none */
+  numeral?: string;
+}) {
   if (items.length === 0 && market.length === 0) return null;
   const sources = [...new Set(items.map((i) => i.source))].join(", ");
 
@@ -26,13 +37,13 @@ export function LuxNews({ items, market = [], ticker = false }: { items: NewsIte
       <div className="container-site pt-24 lg:pt-32">
         <Reveal className="mb-12 flex flex-col gap-6 lg:mb-16 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <p className="lx-numeral">05</p>
+            {numeral ? <p className="lx-numeral">{numeral}</p> : null}
             <p className="mt-5 flex items-center gap-3 font-label text-[11px] font-semibold uppercase tracking-[0.2em] text-lx-pale">
               <span className="relative flex h-2 w-2" aria-hidden="true">
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#1F8A5B] opacity-60 motion-reduce:animate-none" />
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-[#1F8A5B]" />
               </span>
-              Live · Updated daily
+              Headlines updated daily
             </p>
             <h2
               id="lx-news-title"

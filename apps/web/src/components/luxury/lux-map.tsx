@@ -19,11 +19,14 @@ export function LuxMap({
   properties,
   office,
   embedded = false,
+  numeral = "07",
 }: {
   properties: MapProperty[];
   office: Office;
   /** inside another section ("Dubai, by introduction."), which carries the heading */
   embedded?: boolean;
+  /** section number on the home page: 06 when the journal section above is hidden */
+  numeral?: string;
 }) {
   const sectionRef = useRef<HTMLElement>(null);
   const mapRef = useRef<HTMLDivElement>(null);
@@ -114,7 +117,7 @@ export function LuxMap({
       <div className="container-site">
         <div className="grid gap-8 lg:grid-cols-12 lg:items-end lg:gap-16">
           <Reveal className="lg:col-span-6">
-            <p className="lx-numeral !text-[#E2A862]">07</p>
+            <p className="lx-numeral !text-[#E2A862]">{numeral}</p>
             <h2 className="mt-5 font-display text-[clamp(32px,3.8vw,50px)] font-normal leading-[1.02] tracking-[-0.01em] text-[#F4EFEA]">
               Our Dubai, <span className="italic text-[#E2A862]">mapped.</span>
             </h2>

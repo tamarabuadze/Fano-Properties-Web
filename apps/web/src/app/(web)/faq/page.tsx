@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 const faqs = [
   {
     q: "Can foreigners buy property in Dubai?",
-    a: "Yes. Buyers of any nationality can own property outright (freehold) in Dubai's designated freehold areas, which include Business Bay, Downtown Dubai, Dubai Marina and Sheikh Zayed Road. You don't need to live in the UAE to buy.",
+    a: "Yes. Buyers of any nationality can own property outright (freehold) in Dubai's designated freehold areas, such as Business Bay, Downtown Dubai, Dubai Marina, Palm Jumeirah and Jumeirah Village Triangle. You don't need to live in the UAE to buy.",
   },
   {
     q: "What fees do I pay when buying?",
@@ -67,7 +67,7 @@ export default function FaqPage() {
       />
       <PageBanner
         image="/media/6c5e3b25-622e-4c63-b386-9fc1a071ebf6.jpg"
-        eyebrow="Help centre"
+        eyebrow="FAQ"
         title="Frequently asked"
         accent="questions."
         subtitle="Everything you need to know about working with Fano Properties."

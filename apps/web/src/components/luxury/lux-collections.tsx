@@ -5,7 +5,7 @@ import { Reveal } from "./reveal";
 const collections = [
   {
     title: "Offices & commercial",
-    detail: "Grade A floors in Business Bay, Downtown and along Sheikh Zayed Road.",
+    detail: "Grade A offices in Business Bay, along Sheikh Zayed Road, in Meydan and beyond.",
     href: "/properties?category=commercial&listingType=sale",
     image: "/collection-offices.webp",
     position: "50% 50%",
