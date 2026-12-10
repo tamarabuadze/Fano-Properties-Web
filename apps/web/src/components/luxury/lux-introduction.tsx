@@ -1,10 +1,9 @@
-import { FanoLogo } from "@/components/shared/fano-logo";
 import { Reveal } from "./reveal";
 
 // Slide 03. Left: the line and one WhatsApp button (the site's WhatsApp gate asks for name and
 // mobile first, so every tap becomes a lead). Right: the promotion space, now the Fano Properties
-// app: what it does, a link to open it, the one install link, a QR code on computers and a phone
-// drawn with the app's own home screen (search, tabs and chips as in the real app).
+// app: what it does, a link to open it, the one install link, a QR code on computers and a
+// looping 20s promo video of the app (public/fano-app-promo.mp4, muted, 9:16).
 const WA_URL =
   "https://wa.me/971525719164?text=" +
   encodeURIComponent("Hello Fano Properties, I'm looking for a property in Dubai. This is what I need: ");
@@ -21,56 +20,6 @@ function WhatsAppIcon({ className }: { className?: string }) {
         d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7a2.8 2.8 0 0 0 1.8-1.3 2.3 2.3 0 0 0 .2-1.3c-.1-.1-.3-.2-.5-.3z"
       />
     </svg>
-  );
-}
-
-// The app's home screen in miniature: decorative, so it is hidden from screen readers
-function AppScreen() {
-  return (
-    <div className="flex h-full flex-col bg-[#F4EFEA] font-sans text-[#2B2520]">
-      <div className="flex items-center justify-between px-3 pb-2 pt-7">
-        <FanoLogo className="h-[17px]" />
-        <span className="grid h-5 w-5 place-items-center rounded-[6px] border border-[#2B2520]/15">
-          <svg viewBox="0 0 24 24" className="h-2.5 w-2.5" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
-            <path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" />
-          </svg>
-        </span>
-      </div>
-      <div className="lx-app-hero relative flex-1 px-3 pt-4">
-        <p className="text-[13px] font-bold leading-[1.15] text-white">Find your next property in Dubai</p>
-        <p className="mt-1 font-display text-[7.5px] italic leading-snug text-white/75">
-          Offices, shops, homes and off-plan projects, hand-picked by Fano Properties.
-        </p>
-        <div className="mt-3 rounded-[8px] bg-[#F4EFEA] p-2 shadow-lg">
-          <div className="flex gap-1 text-[7px] font-semibold">
-            <span className="rounded-[5px] bg-[#2B2520] px-2 py-1 text-white">Buy</span>
-            <span className="px-1.5 py-1 text-[#7A6E62]">Rent</span>
-            <span className="px-1.5 py-1 text-[#7A6E62]">Off-plan</span>
-          </div>
-          <div className="mt-1.5 flex h-5 items-center rounded-[5px] border border-[#2B2520]/10 bg-white px-1.5 text-[6.5px] text-[#7A6E62]">
-            Area, project or developer
-          </div>
-          <div className="mt-1 grid grid-cols-2 gap-1 text-[6.5px] text-[#2B2520]">
-            <span className="flex h-5 items-center justify-between rounded-[5px] border border-[#2B2520]/10 bg-white px-1.5">All types <i className="not-italic opacity-60">⌄</i></span>
-            <span className="flex h-5 items-center justify-between rounded-[5px] border border-[#2B2520]/10 bg-white px-1.5">Any price <i className="not-italic opacity-60">⌄</i></span>
-          </div>
-          <div className="mt-1.5 grid h-5 place-items-center rounded-[5px] bg-gradient-to-b from-[#EEC076] to-[#D8984C] text-[7px] font-semibold">Search</div>
-        </div>
-        <div className="mt-2.5 flex flex-wrap gap-1">
-          {["Offices", "Shops", "Apartments", "Off-plan"].map((c) => (
-            <span key={c} className="rounded-full border border-white/30 bg-white/10 px-1.5 py-[3px] text-[6.5px] font-medium text-white">{c}</span>
-          ))}
-        </div>
-      </div>
-      <div className="bg-[#E6DFD5] px-3 pb-4 pt-2.5">
-        <div className="lx-app-card relative h-[58px] overflow-hidden rounded-[7px]">
-          <span className="absolute left-1.5 top-1.5 flex gap-1 text-[6px] font-semibold">
-            <span className="rounded-[4px] bg-[#F4EFEA] px-1 py-0.5">Ready</span>
-            <span className="rounded-[4px] bg-[#F4EFEA] px-1 py-0.5">Office</span>
-          </span>
-        </div>
-      </div>
-    </div>
   );
 }
 
@@ -121,10 +70,20 @@ export function LuxIntroduction() {
                 </div>
               </div>
 
-              <div className="relative mx-auto w-[190px] sm:w-[200px] lg:w-[210px]" aria-hidden="true">
-                <span className="lx-app-glow" />
-                <div className="lx-app-phone">
-                  <AppScreen />
+              <div className="relative mx-auto w-[220px] sm:w-[230px] lg:w-[250px]">
+                <span className="lx-app-glow" aria-hidden="true" />
+                <div className="relative z-[1] aspect-[9/16] overflow-hidden rounded-[22px] bg-[#1A1512] shadow-[0_30px_60px_-20px_rgba(0,0,0,0.7)] outline outline-1 outline-offset-4 outline-[#E2A862]/45 motion-safe:animate-[lx-app-float_7s_ease-in-out_infinite]">
+                  <video
+                    src="/fano-app-promo.mp4"
+                    poster="/fano-app-promo-poster.jpg"
+                    autoPlay
+                    muted
+                    loop
+                    playsInline
+                    preload="metadata"
+                    className="block h-full w-full object-cover"
+                    aria-label="Short video of the Fano Properties app: search Dubai listings to buy, rent or off-plan, then enquire on WhatsApp in one tap"
+                  />
                 </div>
               </div>
             </div>
