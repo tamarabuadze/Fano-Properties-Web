@@ -17,6 +17,7 @@ import { LuxTeam } from "@/components/luxury/lux-team";
 import { LuxJournal } from "@/components/luxury/lux-journal";
 import { LuxNews } from "@/components/luxury/lux-news";
 import { LuxClosing } from "@/components/luxury/lux-closing";
+import { LuxMap } from "@/components/luxury/lux-map";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://fanoproperties.com";
 
@@ -92,7 +93,7 @@ export default async function HomePage() {
     <>
       {jsonLdScript}
       <LuxHero slides={heroReelFromProperties(heroProperties)} />
-      <LuxStatement properties={mapProperties} office={FANO_OFFICE} />
+      <LuxStatement />
       <LuxResidences properties={properties as never} />
       <LuxCollections />
       <LuxIntroduction />
@@ -100,6 +101,8 @@ export default async function HomePage() {
       <LuxJournal articles={articles as never} />
       <LuxNews items={news} market={market} />
       <LuxClosing />
+      {/* Dubai from the air, at the end of the page */}
+      <LuxMap properties={mapProperties} office={FANO_OFFICE} />
     </>
   );
 }
