@@ -39,7 +39,7 @@ export function LuxPropertyCard({
     ? [unitTypeLabel(unitType), sqft > 0 ? `${sqft.toLocaleString("en-US")} sq ft` : null]
     : [bedrooms > 0 ? `${bedrooms} bedroom${bedrooms === 1 ? "" : "s"}` : null, sqft > 0 ? `${sqft.toLocaleString("en-US")} sq ft` : null, bathrooms > 0 ? `${bathrooms} bath` : null]
   ).filter(Boolean) as string[];
-  const label = listingType === "rent" ? "To let" : listingType === "lease" ? "To lease" : null;
+  const label = listingType === "rent" ? "For rent" : listingType === "lease" ? "For lease" : null;
 
   return (
     <Link href={`/properties/${slug}`} className={cn("group block", className)}>
@@ -79,6 +79,7 @@ export function LuxPropertyCard({
           {formatMoney(price, currency)}
           {priceUnit === "per_sqft" && <span className="ml-1 text-[12px] text-lx-muted">/sq ft</span>}
           {listingType === "rent" && <span className="ml-1 text-[12px] text-lx-muted">/mo</span>}
+          {listingType === "lease" && priceUnit !== "per_sqft" && <span className="ml-1 text-[12px] text-lx-muted">/yr</span>}
         </p>
       </div>
     </Link>

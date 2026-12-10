@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { after } from "next/server";
 import { getPropertyBySlug, getRelatedProperties, incrementPropertyViewCount } from "@/lib/queries/properties";
 import { PropertyGallery } from "./_components/property-gallery";
@@ -13,6 +13,7 @@ import { findArea } from "@/lib/dubai-areas";
 import { RoiCalculator } from "@/components/roi/roi-calculator";
 import { totalPrice, splitListingTitle } from "@fano/utils";
 import { buildPageMeta, metaDescription } from "@/lib/seo";
+import { LEGACY_PROPERTY_SLUGS } from "@/lib/legacy-property-slugs";
 
 interface PropertyPageProps {
   params: Promise<{ slug: string }>;
@@ -50,7 +51,11 @@ export async function generateMetadata({ params }: PropertyPageProps): Promise<M
 export default async function PropertyPage({ params }: PropertyPageProps) {
   const { slug } = await params;
   const property = await getPropertyBySlug(slug);
-  if (!property || !property.published) notFound();
+  if (!property || !property.published) {
+    const renamed = LEGACY_PROPERTY_SLUGS[slug];
+    if (renamed) permanentRedirect(`/properties/${renamed}`);
+    notFound();
+  }
 
   const related = await getRelatedProperties(property.id, property.propertyType, 3);
   // Counted after the response is sent, so visitors do not wait on it
